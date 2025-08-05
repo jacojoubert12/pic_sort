@@ -7,7 +7,11 @@ import { useStore } from '@/store/useStore';
 import { useHotkeys } from 'react-hotkeys-hook';
 
 function App() {
-  const { activeTab, setActiveTab } = useStore();
+  console.log('App component rendering...');
+  try {
+    console.log('Getting store state...');
+    const { activeTab, setActiveTab } = useStore();
+    console.log('Current active tab:', activeTab);
   
   // Keyboard shortcuts
   useHotkeys('1', () => setActiveTab('compare'));
@@ -56,6 +60,10 @@ function App() {
       </div>
     </div>
   );
+  } catch (error) {
+    console.error('App error:', error);
+    return <div style={{ color: 'white', padding: '20px' }}>Error loading app: {String(error)}</div>;
+  }
 }
 
 export default App;

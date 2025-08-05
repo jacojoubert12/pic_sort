@@ -37,22 +37,28 @@ export const DirectoryTree: React.FC<DirectoryTreeProps> = ({ selectedDir, onSel
     setLoading(true);
     try {
       // Use the simple-directory-tree endpoint
-      const data = await imageApi.getDirectoryTree();
+      const data = await imageApi.getDirectoryTree(settings.sourcePath);
+      
+      if (data.error) {
+        console.error('Error loading directories:', data.error);
+        setDirectories([]);
+        return;
+      }
       
       if (data.directories && Array.isArray(data.directories)) {
-        // Filter directories to only show those under sourcePath
+        // Build tree directly from the directory data
         const sourcePath = settings.sourcePath;
-        const relevantPaths = data.directories
-          .map((dir: any) => dir.path)
-          .filter((path: string) => path.startsWith(sourcePath));
+        const rootNode: DirectoryNode = {
+          name: sourcePath.split('/').pop() || 'Root',
+          path: sourcePath,
+          children: data.directories.map((dir: any) => ({
+            name: dir.name,
+            path: dir.path,
+            children: undefined // Mark as not loaded yet
+          }))
+        };
         
-        // Add the source path itself if not included
-        if (!relevantPaths.includes(sourcePath)) {
-          relevantPaths.unshift(sourcePath);
-        }
-        
-        const tree = buildTree(relevantPaths, sourcePath);
-        setDirectories(tree);
+        setDirectories([rootNode]);
       } else {
         console.error('No directory data received', data);
         setDirectories([]);
@@ -62,6 +68,27 @@ export const DirectoryTree: React.FC<DirectoryTreeProps> = ({ selectedDir, onSel
       setDirectories([]);
     } finally {
       setLoading(false);
+    }
+  };
+  
+  // Load subdirectories for a specific path
+  const loadSubdirectories = async (node: DirectoryNode) => {
+    try {
+      const data = await imageApi.getDirectoryTree(node.path);
+      
+      if (data.directories && Array.isArray(data.directories)) {
+        // Update node's children
+        node.children = data.directories.map((dir: any) => ({
+          name: dir.name,
+          path: dir.path,
+          children: undefined // Mark as not loaded yet
+        }));
+        
+        // Trigger re-render
+        setDirectories([...directories]);
+      }
+    } catch (error) {
+      console.error('Failed to load subdirectories:', error);
     }
   };
   
@@ -140,7 +167,8 @@ export const DirectoryTree: React.FC<DirectoryTreeProps> = ({ selectedDir, onSel
   const renderNode = (node: DirectoryNode, depth: number = 0) => {
     const isExpanded = expanded.has(node.path);
     const isSelected = selectedDir === node.path;
-    const hasChildren = node.children && node.children.length > 0;
+    const hasChildren = node.children !== undefined && node.children.length > 0;
+    const canHaveChildren = node.children === undefined; // Not loaded yet
     
     return (
       <div key={node.path}>
@@ -151,18 +179,26 @@ export const DirectoryTree: React.FC<DirectoryTreeProps> = ({ selectedDir, onSel
           `}
           style={{ paddingLeft: `${depth * 16 + 8}px` }}
           onClick={() => {
-            if (hasChildren) {
+            if (hasChildren || canHaveChildren) {
               toggleExpanded(node.path);
+              // Load subdirectories if not loaded yet
+              if (canHaveChildren && !isExpanded) {
+                loadSubdirectories(node);
+              }
             }
             onSelectDir(node.path);
           }}
         >
-          {hasChildren && (
+          {(hasChildren || canHaveChildren) && (
             <button
               className="p-0.5 hover:bg-gray-600 rounded"
               onClick={(e) => {
                 e.stopPropagation();
                 toggleExpanded(node.path);
+                // Load subdirectories if not loaded yet
+                if (canHaveChildren && !isExpanded) {
+                  loadSubdirectories(node);
+                }
               }}
             >
               {isExpanded ? (
@@ -172,7 +208,7 @@ export const DirectoryTree: React.FC<DirectoryTreeProps> = ({ selectedDir, onSel
               )}
             </button>
           )}
-          {!hasChildren && <div className="w-5" />}
+          {!hasChildren && !canHaveChildren && <div className="w-5" />}
           
           {isExpanded ? (
             <FolderOpen className="w-4 h-4 text-yellow-500" />

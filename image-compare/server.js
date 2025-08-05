@@ -332,6 +332,21 @@ app.post('/api/mark-status', async (req, res) => {
     res.json({ success: true });
 });
 
+// Adjust score endpoint for vote buttons
+app.post('/api/adjust-score', async (req, res) => {
+    const { path: imagePath, adjustment } = req.body;
+    const settings = await getSettings();
+    const scores = await getScores(settings.sourcePath);
+    
+    if (!scores[imagePath]) {
+        scores[imagePath] = { score: 0 };
+    }
+    scores[imagePath].score = (scores[imagePath].score || 0) + adjustment;
+    
+    await saveScores(scores, settings.sourcePath);
+    res.json({ success: true, newScore: scores[imagePath].score });
+});
+
 app.get('/api/image', async (req, res) => {
     const imagePath = req.query.path;
     
@@ -991,7 +1006,97 @@ app.get('/api/image-metadata', async (req, res) => {
                     const value = data.toString('latin1', nullIndex + 1);
                     
                     if (key === 'parameters') {
-                        metadata.parameters = value;
+                        // Parse the SD WebUI parameters format
+                        const lines = value.split('\n');
+                        let prompt = '';
+                        let negativePrompt = '';
+                        let params = {};
+                        
+                        // Find where the Negative prompt starts
+                        const negIndex = lines.findIndex(line => line.startsWith('Negative prompt:'));
+                        
+                        if (negIndex > -1) {
+                            // Prompt is everything before negative prompt
+                            prompt = lines.slice(0, negIndex).join('\n').trim();
+                            
+                            // Find where parameters start (after negative prompt)
+                            let paramStartIndex = negIndex + 1;
+                            while (paramStartIndex < lines.length && !lines[paramStartIndex].includes(': ')) {
+                                paramStartIndex++;
+                            }
+                            
+                            // Negative prompt is between "Negative prompt:" and parameters
+                            negativePrompt = lines.slice(negIndex, paramStartIndex)
+                                .join('\n')
+                                .replace('Negative prompt:', '')
+                                .trim();
+                            
+                            // Parse parameters from the last line
+                            if (paramStartIndex < lines.length) {
+                                const paramLine = lines.slice(paramStartIndex).join(' ');
+                                const paramPairs = paramLine.split(', ');
+                                
+                                paramPairs.forEach(pair => {
+                                    const [key, value] = pair.split(': ');
+                                    if (key && value) {
+                                        const cleanKey = key.trim();
+                                        const cleanValue = value.trim();
+                                        
+                                        // Convert to expected format
+                                        if (cleanKey === 'Steps') params.steps = parseInt(cleanValue);
+                                        else if (cleanKey === 'Sampler') params.sampler_name = cleanValue;
+                                        else if (cleanKey === 'CFG scale') params.cfg_scale = parseFloat(cleanValue);
+                                        else if (cleanKey === 'Seed') params.seed = parseInt(cleanValue);
+                                        else if (cleanKey === 'Size') {
+                                            const [width, height] = cleanValue.split('x').map(v => parseInt(v));
+                                            params.width = width;
+                                            params.height = height;
+                                        }
+                                        else if (cleanKey === 'Model') params.model = cleanValue;
+                                        else if (cleanKey === 'Denoising strength') params.denoising_strength = parseFloat(cleanValue);
+                                    }
+                                });
+                            }
+                        } else {
+                            // No negative prompt, everything before parameters is the prompt
+                            const paramLineIndex = lines.findIndex(line => line.includes(': ') && line.includes(', '));
+                            if (paramLineIndex > -1) {
+                                prompt = lines.slice(0, paramLineIndex).join('\n').trim();
+                                
+                                // Parse parameters
+                                const paramLine = lines.slice(paramLineIndex).join(' ');
+                                const paramPairs = paramLine.split(', ');
+                                
+                                paramPairs.forEach(pair => {
+                                    const [key, value] = pair.split(': ');
+                                    if (key && value) {
+                                        const cleanKey = key.trim();
+                                        const cleanValue = value.trim();
+                                        
+                                        if (cleanKey === 'Steps') params.steps = parseInt(cleanValue);
+                                        else if (cleanKey === 'Sampler') params.sampler_name = cleanValue;
+                                        else if (cleanKey === 'CFG scale') params.cfg_scale = parseFloat(cleanValue);
+                                        else if (cleanKey === 'Seed') params.seed = parseInt(cleanValue);
+                                        else if (cleanKey === 'Size') {
+                                            const [width, height] = cleanValue.split('x').map(v => parseInt(v));
+                                            params.width = width;
+                                            params.height = height;
+                                        }
+                                        else if (cleanKey === 'Model') params.model = cleanValue;
+                                        else if (cleanKey === 'Denoising strength') params.denoising_strength = parseFloat(cleanValue);
+                                    }
+                                });
+                            } else {
+                                prompt = value;
+                            }
+                        }
+                        
+                        metadata = {
+                            ...params,
+                            prompt: prompt,
+                            negative_prompt: negativePrompt,
+                            raw_parameters: value
+                        };
                     }
                 }
             }

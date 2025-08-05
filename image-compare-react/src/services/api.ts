@@ -122,8 +122,10 @@ export const imageApi = {
   },
   
   // Get directory tree
-  getDirectoryTree: async (): Promise<any> => {
-    const { data } = await api.get('/simple-directory-tree');
+  getDirectoryTree: async (path?: string): Promise<any> => {
+    const { data } = await api.get('/simple-directory-tree', {
+      params: path ? { path } : {}
+    });
     return data;
   },
   
@@ -145,7 +147,9 @@ export const imageApi = {
   
   // Track ranking interaction
   trackInteraction: async (path: string, interactionType: string): Promise<void> => {
-    await api.post('/track-interaction', { path, interactionType });
+    // Silently skip tracking for now as endpoint doesn't exist
+    // await api.post('/track-interaction', { path, interactionType });
+    return Promise.resolve();
   },
   
   // Get image ranking data

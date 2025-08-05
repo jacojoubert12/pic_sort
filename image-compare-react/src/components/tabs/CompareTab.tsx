@@ -1,4 +1,4 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useRef, useCallback } from 'react';
 import { useStore } from '@/store/useStore';
 import { imageApi } from '@/services/api';
 import { useHotkeys } from 'react-hotkeys-hook';
@@ -7,6 +7,7 @@ export const CompareTab: React.FC = () => {
   const { comparisonPair, setComparisonPair, addToQueue, setReferenceImage } = useStore();
   const [loading, setLoading] = useState(false);
   const [imageData, setImageData] = useState<Record<string, any>>({});
+  const nextPairRef = useRef<{ images: string[], imageData: Record<string, any> } | null>(null);
   
   // Load new pair on mount or when needed
   useEffect(() => {
@@ -15,23 +16,47 @@ export const CompareTab: React.FC = () => {
     }
   }, []);
   
-  const loadNewPair = async () => {
-    setLoading(true);
+  // Preload next pair
+  const preloadNextPair = async () => {
     try {
       const data = await imageApi.getComparisonImages();
-      if (data.images.length >= 2) {
-        setComparisonPair({
-          imageA: data.images[0],
-          imageB: data.images[1],
-        });
-        setImageData(data.imageData);
-      } else {
-        console.error('Not enough images for comparison');
-      }
+      nextPairRef.current = data;
     } catch (error) {
-      console.error('Failed to load images:', error);
-    } finally {
-      setLoading(false);
+      console.error('Failed to preload next pair:', error);
+    }
+  };
+
+  const loadNewPair = async () => {
+    // Use preloaded pair if available
+    if (nextPairRef.current && nextPairRef.current.images.length >= 2) {
+      setComparisonPair({
+        imageA: nextPairRef.current.images[0],
+        imageB: nextPairRef.current.images[1],
+      });
+      setImageData(nextPairRef.current.imageData);
+      nextPairRef.current = null;
+      // Preload next pair immediately
+      preloadNextPair();
+    } else {
+      setLoading(true);
+      try {
+        const data = await imageApi.getComparisonImages();
+        if (data.images.length >= 2) {
+          setComparisonPair({
+            imageA: data.images[0],
+            imageB: data.images[1],
+          });
+          setImageData(data.imageData);
+          // Preload next pair
+          preloadNextPair();
+        } else {
+          console.error('Not enough images for comparison');
+        }
+      } catch (error) {
+        console.error('Failed to load images:', error);
+      } finally {
+        setLoading(false);
+      }
     }
   };
   
@@ -39,17 +64,14 @@ export const CompareTab: React.FC = () => {
     if (!comparisonPair) return;
     
     try {
-      // The server already increments score for selected image
+      // The server increments score for selected image
       await imageApi.selectImage(selected);
       
-      // Adjust scores: +5 for winner, -2 for loser
-      const loser = selected === comparisonPair.imageA ? comparisonPair.imageB : comparisonPair.imageA;
-      await imageApi.adjustScore(selected, 5);
-      await imageApi.adjustScore(loser, -2);
-      
-      loadNewPair(); // Load next pair
-    } catch (error) {
+      // Load next pair
+      await loadNewPair();
+    } catch (error: any) {
       console.error('Failed to select image:', error);
+      alert(`Failed to select image: ${error.message || error}`);
     }
   };
   
@@ -58,7 +80,7 @@ export const CompareTab: React.FC = () => {
     
     try {
       await imageApi.skipImages([comparisonPair.imageA, comparisonPair.imageB]);
-      loadNewPair();
+      await loadNewPair();
     } catch (error) {
       console.error('Failed to skip images:', error);
     }
@@ -70,7 +92,7 @@ export const CompareTab: React.FC = () => {
     try {
       await selectImage(comparisonPair.imageA);
       await selectImage(comparisonPair.imageB);
-      loadNewPair();
+      await loadNewPair();
     } catch (error) {
       console.error('Failed to choose both:', error);
     }
@@ -81,10 +103,10 @@ export const CompareTab: React.FC = () => {
       await imageApi.markStatus(imagePath, status);
       
       if (status === 'wow') {
-        // Only "wow" loads next pair
-        await loadNewPair();
+        // Just mark as wow, server handles score increase
+        // Don't reload images
       } else if (comparisonPair) {
-        // For other statuses, just update the marked image in the pair
+        // For other statuses, just reload that specific image
         const updatedData = await imageApi.getImageData(imagePath);
         const newImageData = { ...imageData, [imagePath]: updatedData };
         setImageData(newImageData);
@@ -113,6 +135,32 @@ export const CompareTab: React.FC = () => {
   useHotkeys('s', skipBoth);
   useHotkeys('d', chooseBoth);
   useHotkeys('r', loadNewPair);
+  // Arrow key voting - no state updates for performance
+  useHotkeys('up', async () => {
+    if (comparisonPair) {
+      await imageApi.adjustScore(comparisonPair.imageA, 1);
+      await imageApi.adjustScore(comparisonPair.imageB, 1);
+    }
+  });
+  useHotkeys('down', async () => {
+    if (comparisonPair) {
+      await imageApi.adjustScore(comparisonPair.imageA, -1);
+      await imageApi.adjustScore(comparisonPair.imageB, -1);
+    }
+  });
+  
+  // Define vote callbacks outside of conditional rendering
+  const handleVoteA = useCallback(async (adjustment: number) => {
+    if (comparisonPair) {
+      await imageApi.adjustScore(comparisonPair.imageA, adjustment);
+    }
+  }, [comparisonPair?.imageA]);
+  
+  const handleVoteB = useCallback(async (adjustment: number) => {
+    if (comparisonPair) {
+      await imageApi.adjustScore(comparisonPair.imageB, adjustment);
+    }
+  }, [comparisonPair?.imageB]);
   
   if (loading) {
     return (
@@ -176,6 +224,7 @@ export const CompareTab: React.FC = () => {
           onMark={(status) => markAs(comparisonPair.imageA, status)}
           onAddToQueue={() => addToQueue(comparisonPair.imageA)}
           onSetReference={() => setReferenceImage(comparisonPair.imageA)}
+          onVote={handleVoteA}
         />
         <ComparisonImage
           imagePath={comparisonPair.imageB}
@@ -186,6 +235,7 @@ export const CompareTab: React.FC = () => {
           onMark={(status) => markAs(comparisonPair.imageB, status)}
           onAddToQueue={() => addToQueue(comparisonPair.imageB)}
           onSetReference={() => setReferenceImage(comparisonPair.imageB)}
+          onVote={handleVoteB}
         />
       </div>
       
@@ -206,9 +256,10 @@ interface ComparisonImageProps {
   onMark: (status: string) => void;
   onAddToQueue: () => void;
   onSetReference: () => void;
+  onVote: (adjustment: number) => void;
 }
 
-const ComparisonImage: React.FC<ComparisonImageProps> = ({
+const ComparisonImage = React.memo<ComparisonImageProps>(({
   imagePath,
   label,
   score,
@@ -217,8 +268,15 @@ const ComparisonImage: React.FC<ComparisonImageProps> = ({
   onMark,
   onAddToQueue,
   onSetReference,
+  onVote,
 }) => {
   const [showMarkMenu, setShowMarkMenu] = useState(false);
+  const [localScore, setLocalScore] = useState(score || 0);
+  const voteIntervalRef = useRef<ReturnType<typeof setInterval> | null>(null);
+  
+  useEffect(() => {
+    setLocalScore(score || 0);
+  }, [score]);
   
   const markOptions = [
     { value: 'wow', label: 'Wow', color: 'text-yellow-400' },
@@ -239,10 +297,6 @@ const ComparisonImage: React.FC<ComparisonImageProps> = ({
           className="w-full h-full object-contain hover:opacity-90 transition-opacity"
         />
         
-        {/* Label Overlay */}
-        <div className="absolute top-4 left-4 bg-black bg-opacity-70 text-white text-2xl font-bold px-3 py-1 rounded">
-          {label}
-        </div>
         
         {/* Score/Status Overlay */}
         {(score !== undefined || status) && (
@@ -252,10 +306,6 @@ const ComparisonImage: React.FC<ComparisonImageProps> = ({
           </div>
         )}
         
-        {/* Click to Select Overlay */}
-        <div className="absolute inset-0 flex items-center justify-center opacity-0 group-hover:opacity-100 transition-opacity bg-black bg-opacity-50">
-          <div className="text-white text-xl">Click to Select</div>
-        </div>
       </div>
       
       {/* Actions */}
@@ -276,11 +326,18 @@ const ComparisonImage: React.FC<ComparisonImageProps> = ({
           <a
             href="#"
             className="text-gray-400 underline hover:text-gray-300"
-            onClick={(e) => {
+            onClick={async (e) => {
               e.preventDefault();
               e.stopPropagation();
-              // Reload just this image - not implemented yet
-              console.log('Reload image:', imagePath);
+              // Reload just this image
+              const { imageApi } = await import('@/services/api');
+              const updatedData = await imageApi.getImageData(imagePath);
+              const comparisonPair = useStore.getState().comparisonPair;
+              if (comparisonPair) {
+                // Force re-render by updating the comparison pair
+                const newPair = { ...comparisonPair };
+                useStore.setState({ comparisonPair: newPair });
+              }
             }}
           >
             ↻
@@ -315,8 +372,125 @@ const ComparisonImage: React.FC<ComparisonImageProps> = ({
               </div>
             )}
           </div>
+          
+          {/* Queue and Reference buttons */}
+          <a
+            href="#"
+            className="text-blue-400 underline hover:text-blue-300"
+            onClick={(e) => {
+              e.preventDefault();
+              e.stopPropagation();
+              onAddToQueue();
+            }}
+          >
+            Queue
+          </a>
+          <a
+            href="#"
+            className="text-purple-400 underline hover:text-purple-300"
+            onClick={(e) => {
+              e.preventDefault();
+              e.stopPropagation();
+              onSetReference();
+            }}
+          >
+            Ref
+          </a>
+          
+          {/* Vote Buttons */}
+          <div className="flex items-center gap-1 ml-2">
+            <button
+              className="text-red-400 hover:text-red-300 px-1"
+              onMouseDown={(e) => {
+                e.preventDefault();
+                e.stopPropagation();
+                // Vote immediately
+                onVote(-1);
+                setLocalScore(prev => prev - 1);
+                // Start continuous voting after a short delay
+                let count = 0;
+                const startInterval = () => {
+                  voteIntervalRef.current = setInterval(() => {
+                    onVote(-1);
+                    setLocalScore(prev => prev - 1);
+                    count++;
+                    // Speed up after holding for a bit
+                    if (count === 10 && voteIntervalRef.current) {
+                      clearInterval(voteIntervalRef.current);
+                      voteIntervalRef.current = setInterval(() => {
+                        onVote(-1);
+                        setLocalScore(prev => prev - 1);
+                      }, 50);
+                    }
+                  }, 200);
+                };
+                // Start voting after a short delay
+                setTimeout(startInterval, 300);
+              }}
+              onMouseUp={() => {
+                if (voteIntervalRef.current) {
+                  clearInterval(voteIntervalRef.current);
+                  voteIntervalRef.current = null;
+                }
+              }}
+              onMouseLeave={() => {
+                if (voteIntervalRef.current) {
+                  clearInterval(voteIntervalRef.current);
+                  voteIntervalRef.current = null;
+                }
+              }}
+              title="Vote down (hold to repeat)"
+            >
+              ▼
+            </button>
+            <span className="text-xs min-w-[30px] text-center">{localScore}</span>
+            <button
+              className="text-green-400 hover:text-green-300 px-1"
+              onMouseDown={(e) => {
+                e.preventDefault();
+                e.stopPropagation();
+                // Vote immediately
+                onVote(1);
+                setLocalScore(prev => prev + 1);
+                // Start continuous voting after a short delay
+                let count = 0;
+                const startInterval = () => {
+                  voteIntervalRef.current = setInterval(() => {
+                    onVote(1);
+                    setLocalScore(prev => prev + 1);
+                    count++;
+                    // Speed up after holding for a bit
+                    if (count === 10 && voteIntervalRef.current) {
+                      clearInterval(voteIntervalRef.current);
+                      voteIntervalRef.current = setInterval(() => {
+                        onVote(1);
+                        setLocalScore(prev => prev + 1);
+                      }, 50);
+                    }
+                  }, 200);
+                };
+                // Start voting after a short delay
+                setTimeout(startInterval, 300);
+              }}
+              onMouseUp={() => {
+                if (voteIntervalRef.current) {
+                  clearInterval(voteIntervalRef.current);
+                  voteIntervalRef.current = null;
+                }
+              }}
+              onMouseLeave={() => {
+                if (voteIntervalRef.current) {
+                  clearInterval(voteIntervalRef.current);
+                  voteIntervalRef.current = null;
+                }
+              }}
+              title="Vote up (hold to repeat)"
+            >
+              ▲
+            </button>
+          </div>
         </div>
       </div>
     </div>
   );
-};
+});

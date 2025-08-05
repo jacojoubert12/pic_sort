@@ -83,60 +83,6 @@ const SortableQueueItem: React.FC<SortableQueueItemProps> = ({
     error: 'bg-red-600',
   };
   
-  // Generate preview prompt
-  const getPreviewPrompt = async () => {
-    const { generationApi } = await import('@/services/api');
-    const { referenceImage } = useStore.getState();
-    
-    try {
-      // Get original metadata
-      const metadata = await generationApi.getImageMetadata(item.imagePath);
-      let prompt = metadata.prompt || '';
-      let negPrompt = metadata.negative_prompt || '';
-      
-      // Clean cs/csn
-      prompt = prompt
-        .replace(/\bcs\s+woman\b/gi, '')
-        .replace(/\bcsn\s+nude\b/gi, '')
-        .replace(/<lora:[^>]*cs[^>]*:[^>]+>/gi, '');
-        
-      negPrompt = negPrompt
-        .replace(/\bcs\s+woman\b/gi, '')
-        .replace(/\bcsn\s+nude\b/gi, '')
-        .replace(/<lora:[^>]*cs[^>]*:[^>]+>/gi, '');
-      
-      // Apply custom params
-      if (item.customParams?.prompt) {
-        prompt = prompt ? `${prompt}, ${item.customParams.prompt}` : item.customParams.prompt;
-      }
-      if (item.customParams?.negative_prompt) {
-        negPrompt = negPrompt ? `${negPrompt}, ${item.customParams.negative_prompt}` : item.customParams.negative_prompt;
-      }
-      
-      // Apply reference image params
-      if (item.referenceImage || referenceImage) {
-        const refPath = item.referenceImage || referenceImage;
-        if (refPath) {
-          const refMetadata = await generationApi.getImageMetadata(refPath);
-        
-          if (refMetadata.prompt) {
-            const cleanRefPrompt = refMetadata.prompt
-              .replace(/\bcs\s+woman\b/gi, '')
-              .replace(/\bcsn\s+nude\b/gi, '')
-              .replace(/<lora:[^>]*cs[^>]*:[^>]+>/gi, '');
-            
-            const parts = [...new Set([...prompt.split(',').map(p => p.trim()), ...cleanRefPrompt.split(',').map(p => p.trim())])];
-            prompt = parts.join(', ');
-          }
-        }
-      }
-      
-      return { prompt, negPrompt };
-    } catch (error) {
-      console.error('Failed to generate preview:', error);
-      return null;
-    }
-  };
   
   return (
     <div
@@ -190,18 +136,11 @@ const SortableQueueItem: React.FC<SortableQueueItemProps> = ({
                     {isEditing ? 'Save' : 'Edit'}
                   </button>
                   <button
-                    className="px-2 py-1 bg-purple-600 hover:bg-purple-700 rounded text-sm"
-                    onClick={async () => {
-                      if (!isPreviewing) {
-                        const preview = await getPreviewPrompt();
-                        if (preview) {
-                          console.log('Preview:', preview);
-                        }
-                      }
-                      onPreview();
-                    }}
+                    className="px-2 py-1 bg-purple-600 hover:bg-purple-700 rounded text-sm flex items-center gap-1"
+                    onClick={onPreview}
                   >
                     Preview
+                    <span className="text-xs">{isPreviewing ? '▲' : '▼'}</span>
                   </button>
                   {item.status !== 'pending' && (
                     <button
@@ -252,7 +191,7 @@ const SortableQueueItem: React.FC<SortableQueueItemProps> = ({
       {/* Preview */}
       {isPreviewing && (
         <div className="mt-3 border-t border-gray-600 pt-3">
-          <PreviewPrompt itemId={item.id} />
+          <PreviewPrompt item={item} />
         </div>
       )}
     </div>
@@ -260,15 +199,13 @@ const SortableQueueItem: React.FC<SortableQueueItemProps> = ({
 };
 
 // Preview component
-const PreviewPrompt: React.FC<{ itemId: string }> = ({ itemId }) => {
+const PreviewPrompt: React.FC<{ item: QueueItem }> = ({ item }) => {
   const [preview, setPreview] = useState<{ prompt: string; negPrompt: string } | null>(null);
   const [loading, setLoading] = useState(true);
   
   React.useEffect(() => {
     const loadPreview = async () => {
-      const { queue, referenceImage } = useStore.getState();
-      const item = queue.find(q => q.id === itemId);
-      if (!item) return;
+      const { referenceImage, settings } = useStore.getState();
       
       const { generationApi } = await import('@/services/api');
       
@@ -278,16 +215,7 @@ const PreviewPrompt: React.FC<{ itemId: string }> = ({ itemId }) => {
         let prompt = metadata.prompt || '';
         let negPrompt = metadata.negative_prompt || '';
         
-        // Clean cs/csn
-        prompt = prompt
-          .replace(/\bcs\s+woman\b/gi, '')
-          .replace(/\bcsn\s+nude\b/gi, '')
-          .replace(/<lora:[^>]*cs[^>]*:[^>]+>/gi, '');
-          
-        negPrompt = negPrompt
-          .replace(/\bcs\s+woman\b/gi, '')
-          .replace(/\bcsn\s+nude\b/gi, '')
-          .replace(/<lora:[^>]*cs[^>]*:[^>]+>/gi, '');
+        // Don't clean cs/csn for preview - show the actual prompts
         
         // Apply custom params
         if (item.customParams?.prompt) {
@@ -304,13 +232,14 @@ const PreviewPrompt: React.FC<{ itemId: string }> = ({ itemId }) => {
             const refMetadata = await generationApi.getImageMetadata(refPath);
           
             if (refMetadata.prompt) {
-              const cleanRefPrompt = refMetadata.prompt
-                .replace(/\bcs\s+woman\b/gi, '')
-                .replace(/\bcsn\s+nude\b/gi, '')
-                .replace(/<lora:[^>]*cs[^>]*:[^>]+>/gi, '');
-              
-              const parts = [...new Set([...prompt.split(',').map(p => p.trim()), ...cleanRefPrompt.split(',').map(p => p.trim())])];
+              // Merge prompts without duplicates
+              const parts = [...new Set([...prompt.split(',').map(p => p.trim()), ...refMetadata.prompt.split(',').map(p => p.trim())])];
               prompt = parts.join(', ');
+            }
+            if (refMetadata.negative_prompt) {
+              // Merge negative prompts without duplicates
+              const parts = [...new Set([...negPrompt.split(',').map(p => p.trim()), ...refMetadata.negative_prompt.split(',').map(p => p.trim())])];
+              negPrompt = parts.join(', ');
             }
           }
         }
@@ -324,7 +253,7 @@ const PreviewPrompt: React.FC<{ itemId: string }> = ({ itemId }) => {
     };
     
     loadPreview();
-  }, [itemId]);
+  }, [item]);
   
   if (loading) {
     return <div className="text-sm text-gray-400">Loading preview...</div>;

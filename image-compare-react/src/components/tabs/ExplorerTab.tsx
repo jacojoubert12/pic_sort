@@ -1,14 +1,12 @@
 import React, { useEffect, useState, useMemo, useCallback } from 'react';
 import { VirtualImageGrid } from '@/components/common/VirtualImageGrid';
 import { DirectoryTree } from '@/components/explorer/DirectoryTree';
-import { BulkActions } from '@/components/explorer/BulkActions';
 import { Lightbox } from '@/components/common/Lightbox';
-import { RankingDisplay } from '@/components/common/RankingDisplay';
 import { useStore } from '@/store/useStore';
 import { imageApi } from '@/services/api';
 import { debounce } from '@/utils/debounce';
 import { useHotkeys } from 'react-hotkeys-hook';
-import { ChevronDown, Grid, List } from 'lucide-react';
+import { ChevronDown, Grid, List, Check } from 'lucide-react';
 import type { ImageData } from '@/types';
 
 export const ExplorerTab: React.FC = () => {
@@ -21,13 +19,15 @@ export const ExplorerTab: React.FC = () => {
     addToQueue,
     setReferenceImage,
     settings,
+    explorerPath,
+    setExplorerPath,
   } = useStore();
   
   const [loading, setLoading] = useState(false);
   const [images, setImages] = useState<ImageData[]>([]);
   const [allDirectories, setAllDirectories] = useState<string[]>([]);
   const [viewMode, setViewMode] = useState<'grid' | 'list'>('grid');
-  const [selectedDir, setSelectedDir] = useState<string | null>(null);
+  const [selectedDir, setSelectedDir] = useState<string | null>(explorerPath !== settings.sourcePath ? explorerPath : null);
   const [searchQuery, setSearchQuery] = useState('');
   const [sortBy, setSortBy] = useState<'date-desc' | 'date-asc' | 'name' | 'score-desc' | 'score-asc'>('date-desc');
   const [statusFilter, setStatusFilter] = useState<string>('');
@@ -53,10 +53,9 @@ export const ExplorerTab: React.FC = () => {
       const pathToLoad = selectedDir || settings.sourcePath;
       const data = await imageApi.getExplorerContents(pathToLoad);
       
-      // Only show images from the selected directory, not subdirectories
+      // Show all images from the selected directory and subdirectories
       let filteredImages = (data.images || []).filter((img: ImageData) => {
-        const imgDir = img.path.substring(0, img.path.lastIndexOf('/'));
-        return imgDir === pathToLoad;
+        return img.path.startsWith(pathToLoad);
       });
       
       // Sort by newest first (default)
@@ -203,8 +202,9 @@ export const ExplorerTab: React.FC = () => {
       await imageApi.markStatus(path, status);
     }
     clearSelection();
+    setSelectMode(false);
     await loadData();
-  }, [selectedImages, clearSelection, loadData]);
+  }, [selectedImages, clearSelection, setSelectMode, loadData]);
   
   const handleBulkAdjustScore = useCallback(async (adjustment: number) => {
     const selectedPaths = Array.from(selectedImages);
@@ -212,8 +212,9 @@ export const ExplorerTab: React.FC = () => {
       await imageApi.adjustScore(path, adjustment);
     }
     clearSelection();
+    setSelectMode(false);
     await loadData();
-  }, [selectedImages, clearSelection, loadData]);
+  }, [selectedImages, clearSelection, setSelectMode, loadData]);
   
   // Select all visible images
   const selectAll = useCallback(() => {
@@ -229,9 +230,6 @@ export const ExplorerTab: React.FC = () => {
     <div className="absolute bottom-2 left-2 right-2 flex justify-between items-end opacity-0 group-hover:opacity-100 transition-opacity">
       {/* Left side - status and score */}
       <div className="flex items-center gap-2">
-        {image.score !== undefined && (
-          <RankingDisplay score={image.score} size="small" />
-        )}
         {image.status && (
           <span className={`text-xs px-2 py-1 rounded ${
             image.status === 'wow' ? 'bg-green-600' :
@@ -266,57 +264,109 @@ export const ExplorerTab: React.FC = () => {
     : selectedDir.split('/').pop() || selectedDir;
     
   return (
-    <div className="h-[calc(100vh-120px)] flex">
+    <div className="h-[calc(100vh-48px)] flex flex-col">
       {/* Fixed Header */}
-      <div className="flex flex-col w-full">
-        <div className="bg-dark-surface p-4 rounded-lg mb-4">
-          {/* Directory dropdown */}
-          <div className="mb-4">
+      <div className="border-b border-gray-700 pb-2 mb-2">
+        {/* Compact header row */}
+        <div className="flex items-center gap-2">
+            {/* Directory dropdown */}
             <button
-              className="w-full px-4 py-2 bg-dark-bg rounded border border-gray-600 hover:border-gray-500 flex justify-between items-center"
+              className="flex-1 px-3 py-1.5 bg-dark-bg rounded border border-gray-600 hover:border-gray-500 flex justify-between items-center text-sm"
               onClick={() => setShowDirDropdown(!showDirDropdown)}
             >
-              <span className="flex items-center gap-2">
-                <ChevronDown className={`w-4 h-4 transition-transform ${showDirDropdown ? 'rotate-180' : ''}`} />
-                Directories
+              <span className="flex items-center gap-1">
+                <ChevronDown className={`w-3 h-3 transition-transform ${showDirDropdown ? 'rotate-180' : ''}`} />
+                <span className="font-medium">{currentDirName}</span>
               </span>
-              <span className="text-gray-400">{currentDirName}</span>
+              <span className="text-xs text-gray-400">{filteredImages.length} images</span>
             </button>
             
-            {showDirDropdown && (
-              <div className="mt-2 bg-dark-bg border border-gray-600 rounded-lg max-h-96 overflow-y-auto">
-                <DirectoryTree
-                  selectedDir={currentPath}
-                  onSelectDir={(dir) => {
-                    setSelectedDir(dir === settings.sourcePath ? null : dir);
-                    setShowDirDropdown(false);
-                  }}
-                />
-              </div>
-            )}
-          </div>
-          
-          {/* Filters section */}
-          <div className="flex items-center justify-between mb-4">
+            {/* Filters button */}
             <button
-              className="flex items-center gap-2 px-3 py-2 bg-gray-600 hover:bg-gray-700 rounded"
+              className="flex items-center gap-1 px-3 py-1.5 bg-gray-600 hover:bg-gray-700 rounded text-sm"
               onClick={() => setShowFilters(!showFilters)}
             >
-              <ChevronDown className={`w-4 h-4 transition-transform ${showFilters ? 'rotate-180' : ''}`} />
+              <ChevronDown className={`w-3 h-3 transition-transform ${showFilters ? 'rotate-180' : ''}`} />
               Filters
             </button>
             
+            {/* Select mode checkbox */}
+            <label className="flex items-center gap-2 px-3 py-1.5 bg-gray-600 hover:bg-gray-700 rounded text-sm cursor-pointer">
+              <input
+                type="checkbox"
+                checked={isSelectMode}
+                onChange={(e) => setSelectMode(e.target.checked)}
+                className="w-4 h-4"
+              />
+              Select
+            </label>
+            
+            {/* View mode toggle */}
             <button
-              className={`flex items-center gap-2 px-3 py-2 rounded ${
-                viewMode === 'grid' ? 'bg-blue-600' : 'bg-gray-600 hover:bg-gray-700'
-              }`}
+              className="px-3 py-1.5 bg-gray-600 hover:bg-gray-700 rounded text-sm"
               onClick={() => setViewMode(viewMode === 'grid' ? 'list' : 'grid')}
               title="Toggle view mode"
             >
-              {viewMode === 'grid' ? <Grid className="w-4 h-4" /> : <List className="w-4 h-4" />}
-              <span>{viewMode === 'grid' ? 'Grid' : 'List'}</span>
+              {viewMode === 'grid' ? <Grid className="w-3 h-3" /> : <List className="w-3 h-3" />}
             </button>
           </div>
+          
+          {/* Bulk actions when in select mode */}
+          {isSelectMode && selectedImages.size > 0 && (
+            <div className="flex items-center gap-2 mt-2">
+              <span className="text-sm text-gray-400 mr-2">{selectedImages.size} selected</span>
+              <button
+                className="px-2 py-1 bg-red-600 hover:bg-red-700 rounded text-xs"
+                onClick={() => handleBulkMarkStatus('bad')}
+              >
+                Bad
+              </button>
+              <button
+                className="px-2 py-1 bg-gray-600 hover:bg-gray-700 rounded text-xs"
+                onClick={() => handleBulkAdjustScore(-10)}
+              >
+                -10
+              </button>
+              <button
+                className="px-2 py-1 bg-gray-600 hover:bg-gray-700 rounded text-xs"
+                onClick={() => handleBulkAdjustScore(-5)}
+              >
+                -5
+              </button>
+              <button
+                className="px-2 py-1 bg-gray-600 hover:bg-gray-700 rounded text-xs"
+                onClick={() => handleBulkAdjustScore(5)}
+              >
+                +5
+              </button>
+              <button
+                className="px-2 py-1 bg-gray-600 hover:bg-gray-700 rounded text-xs"
+                onClick={() => handleBulkAdjustScore(10)}
+              >
+                +10
+              </button>
+              <button
+                className="px-2 py-1 bg-blue-600 hover:bg-blue-700 rounded text-xs"
+                onClick={handleBulkAddToQueue}
+              >
+                Queue
+              </button>
+            </div>
+          )}
+          
+          {/* Directory dropdown */}
+          {showDirDropdown && (
+            <div className="mt-2 bg-dark-bg border border-gray-600 rounded-lg max-h-96 overflow-y-auto">
+              <DirectoryTree
+                selectedDir={currentPath}
+                onSelectDir={(dir) => {
+                  setSelectedDir(dir === settings.sourcePath ? null : dir);
+                  setExplorerPath(dir);
+                  setShowDirDropdown(false);
+                }}
+              />
+            </div>
+          )}
           
           {/* Collapsible filters */}
           {showFilters && (
@@ -417,54 +467,25 @@ export const ExplorerTab: React.FC = () => {
           )}
         </div>
         
-        {/* Explorer header */}
-        <div className="flex justify-between items-center mb-4 px-4">
-          <h3 className="text-lg font-medium">{currentDirName}</h3>
-          <span className="text-gray-400">{filteredImages.length} images</span>
-        </div>
-        
-        {/* Bulk Actions */}
-        {isSelectMode && (
-          <div className="mb-4 px-4">
-            <BulkActions
-              selectedCount={selectedImages.size}
-              onAddToQueue={handleBulkAddToQueue}
-              onSelectAll={selectAll}
-              onDeselectAll={clearSelection}
-              onMarkStatus={handleBulkMarkStatus}
-              onAdjustScore={handleBulkAdjustScore}
-              totalCount={filteredImages.length}
-            />
+      {/* Content */}
+      <div className="flex-1 overflow-hidden">
+        {loading ? (
+          <div className="flex items-center justify-center h-full">
+            <div className="text-2xl animate-pulse">Loading...</div>
           </div>
-        )}
-        
-        {/* Content */}
-        <div className="flex-1 overflow-hidden">
-          {loading ? (
-            <div className="flex items-center justify-center h-full">
-              <div className="text-2xl animate-pulse">Loading...</div>
+        ) : filteredImages.length === 0 ? (
+          <div className="flex items-center justify-center h-full">
+            <div className="text-center">
+              <p className="text-xl mb-2">No images found</p>
+              <p className="text-gray-400">
+                {searchQuery ? 'Try adjusting your search' : 'Select a directory or check your filters'}
+              </p>
             </div>
-          ) : filteredImages.length === 0 ? (
-            <div className="flex items-center justify-center h-full">
-              <div className="text-center">
-                <p className="text-xl mb-2">No images found</p>
-                <p className="text-gray-400">
-                  {searchQuery ? 'Try adjusting your search' : 'Select a directory or check your filters'}
-                </p>
-              </div>
-            </div>
-          ) : viewMode === 'grid' ? (
-            <VirtualImageGrid
-              images={filteredImages}
-              onImageClick={handleImageClick}
-              selectedImages={selectedImages}
-              isSelectMode={isSelectMode}
-              onToggleSelection={toggleImageSelection}
-              renderActions={!isSelectMode ? renderImageActions : undefined}
-            />
-          ) : (
-            <div className="overflow-y-auto h-full px-4">
-              <ImageList
+          </div>
+        ) : (
+          <React.Fragment key={viewMode}>
+            {viewMode === 'grid' ? (
+              <VirtualImageGrid
                 images={filteredImages}
                 onImageClick={handleImageClick}
                 selectedImages={selectedImages}
@@ -472,9 +493,20 @@ export const ExplorerTab: React.FC = () => {
                 onToggleSelection={toggleImageSelection}
                 renderActions={!isSelectMode ? renderImageActions : undefined}
               />
-            </div>
-          )}
-        </div>
+            ) : (
+              <div className="overflow-y-auto h-full px-4">
+                <ImageList
+                  images={filteredImages}
+                  onImageClick={handleImageClick}
+                  selectedImages={selectedImages}
+                  isSelectMode={isSelectMode}
+                  onToggleSelection={toggleImageSelection}
+                  renderActions={!isSelectMode ? renderImageActions : undefined}
+                />
+              </div>
+            )}
+          </React.Fragment>
+        )}
       </div>
       
       {/* Lightbox */}
@@ -499,7 +531,7 @@ interface ImageListProps {
   renderActions?: (image: ImageData) => React.ReactNode;
 }
 
-const ImageList: React.FC<ImageListProps> = ({
+const ImageList: React.FC<ImageListProps> = React.memo(({
   images,
   onImageClick,
   selectedImages,
@@ -508,7 +540,7 @@ const ImageList: React.FC<ImageListProps> = ({
   renderActions,
 }) => {
   return (
-    <div className="space-y-2">
+    <div className="space-y-6">
       {images.map((image) => {
         const isSelected = selectedImages.has(image.path);
         
@@ -516,62 +548,61 @@ const ImageList: React.FC<ImageListProps> = ({
           <div
             key={image.path}
             className={`
-              flex items-center gap-4 p-3 bg-dark-surface rounded-lg
+              bg-dark-surface rounded-lg overflow-hidden
               cursor-pointer hover:bg-gray-800 transition-colors
               ${isSelected ? 'ring-2 ring-green-500' : ''}
             `}
-            onClick={(e) => onImageClick(image, e)}
           >
-            {isSelectMode && (
-              <input
-                type="checkbox"
-                checked={isSelected}
-                onChange={() => onToggleSelection(image.path)}
-                onClick={(e) => e.stopPropagation()}
-                className="w-5 h-5"
+            {/* Full width image */}
+            <div 
+              className="relative"
+              onClick={(e) => onImageClick(image, e)}
+            >
+              <img
+                src={`/images/${encodeURIComponent(image.path)}`}
+                alt={image.name}
+                className="w-full h-auto"
+                loading="lazy"
               />
-            )}
+              
+              {/* Selection checkmark overlay */}
+              {isSelectMode && isSelected && (
+                <div className="absolute top-2 left-2 w-6 h-6 bg-green-500 bg-opacity-80 rounded-full flex items-center justify-center">
+                  <Check className="w-4 h-4 text-white" />
+                </div>
+              )}
+            </div>
             
-            <img
-              src={`/images/${encodeURIComponent(image.path)}`}
-              alt={image.name}
-              className="w-16 h-16 object-cover rounded"
-              loading="lazy"
-            />
-            
-            <div className="flex-1 min-w-0">
-              <p className="text-sm truncate">{image.name}</p>
-              <div className="flex items-center gap-4 mt-1">
-                {image.score !== undefined && (
-                  <RankingDisplay score={image.score} size="small" />
-                )}
-                {image.status && (
-                  <span className="text-xs text-blue-400 capitalize">{image.status}</span>
-                )}
-                {image.created && (
-                  <span className="text-xs text-gray-500">
-                    {new Date(image.created).toLocaleDateString()}
-                  </span>
+            {/* Image details below */}
+            <div className="p-4">
+              <div className="flex justify-between items-start">
+                <div className="flex-1">
+                  <p className="font-medium">{image.name}</p>
+                  <div className="flex items-center gap-4 mt-2 text-sm text-gray-400">
+                    {image.status && (
+                      <span className="text-blue-400 capitalize">{image.status}</span>
+                    )}
+                    {image.score !== undefined && (
+                      <span>Score: {image.score}</span>
+                    )}
+                    {image.created && (
+                      <span>
+                        {new Date(image.created).toLocaleDateString()}
+                      </span>
+                    )}
+                  </div>
+                </div>
+                
+                {!isSelectMode && renderActions && (
+                  <div className="ml-4">
+                    {renderActions(image)}
+                  </div>
                 )}
               </div>
             </div>
-            
-            {!isSelectMode && (
-              <div className="flex gap-2">
-                <button
-                  className="px-2 py-1 bg-blue-600 hover:bg-blue-700 rounded text-xs"
-                  onClick={(e) => {
-                    e.stopPropagation();
-                    renderActions?.(image);
-                  }}
-                >
-                  Queue
-                </button>
-              </div>
-            )}
           </div>
         );
       })}
     </div>
   );
-};
+});

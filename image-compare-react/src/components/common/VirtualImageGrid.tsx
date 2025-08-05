@@ -2,9 +2,7 @@ import React, { useCallback, useRef, memo } from 'react';
 import { FixedSizeGrid as Grid } from 'react-window';
 import AutoSizer from 'react-virtualized-auto-sizer';
 import { useInView } from 'react-intersection-observer';
-import { RankingDisplay } from '@/components/common/RankingDisplay';
-import { imageApi } from '@/services/api';
-import { useStore } from '@/store/useStore';
+import { Check } from 'lucide-react';
 import type { ImageData } from '@/types';
 
 interface VirtualImageGridProps {
@@ -143,14 +141,10 @@ const ImageCard: React.FC<ImageCardProps> = memo(({
       onClick={handleClick}
       onDoubleClick={onDoubleClick}
     >
-      {isSelectMode && (
-        <input
-          type="checkbox"
-          checked={isSelected}
-          onChange={onToggleSelection}
-          onClick={(e) => e.stopPropagation()}
-          className="absolute top-2 left-2 z-10 w-5 h-5"
-        />
+      {isSelectMode && isSelected && (
+        <div className="absolute top-2 left-2 z-10 w-6 h-6 bg-green-500 bg-opacity-80 rounded-full flex items-center justify-center">
+          <Check className="w-4 h-4 text-white" />
+        </div>
       )}
       
       {inView ? (

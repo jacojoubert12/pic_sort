@@ -24,6 +24,7 @@ export interface GenerationParams {
   model?: string;
   denoising_strength?: number;
   init_images?: string[];
+  enable_img2img?: boolean;
 }
 
 export interface QueueItem {

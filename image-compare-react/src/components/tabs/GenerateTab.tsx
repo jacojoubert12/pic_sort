@@ -88,14 +88,18 @@ export const GenerateTab: React.FC = () => {
     if (referenceImage) {
       generationApi.getImageMetadata(referenceImage).then(metadata => {
         if (metadata) {
+          // Don't clean prompts here - keep them as is for display
           updateSettings({
             defaultParams: {
               ...settings.defaultParams,
-              steps: metadata.steps || settings.defaultParams.steps,
-              cfg_scale: metadata.cfg_scale || settings.defaultParams.cfg_scale,
-              width: metadata.width || settings.defaultParams.width,
-              height: metadata.height || settings.defaultParams.height,
-              sampler_name: metadata.sampler_name || settings.defaultParams.sampler_name,
+              prompt: metadata.prompt || settings.defaultParams.prompt || '',
+              negative_prompt: metadata.negative_prompt || settings.defaultParams.negative_prompt || '',
+              steps: metadata.steps || settings.defaultParams.steps || 20,
+              cfg_scale: metadata.cfg_scale || settings.defaultParams.cfg_scale || 7,
+              width: metadata.width || settings.defaultParams.width || 512,
+              height: metadata.height || settings.defaultParams.height || 512,
+              sampler_name: metadata.sampler_name || settings.defaultParams.sampler_name || 'Euler a',
+              seed: metadata.seed || settings.defaultParams.seed || -1,
             }
           });
         }
@@ -150,13 +154,34 @@ export const GenerateTab: React.FC = () => {
         // Get original image metadata
         const metadata = await generationApi.getImageMetadata(item.imagePath);
         
-        // Build generation parameters
+        // Build generation parameters - start with defaults
         let params: GenerationParams = {
-          ...settings.defaultParams,
-          ...metadata,
-          ...item.customParams,
+          prompt: settings.defaultParams.prompt || '',
+          negative_prompt: settings.defaultParams.negative_prompt || '',
+          steps: settings.defaultParams.steps || 20,
+          cfg_scale: settings.defaultParams.cfg_scale || 7,
+          width: settings.defaultParams.width || 512,
+          height: settings.defaultParams.height || 512,
+          sampler_name: settings.defaultParams.sampler_name || 'Euler a',
           seed: -1, // Always random for variations
         };
+        
+        // Merge metadata if available - especially width/height from queued image
+        if (metadata) {
+          if (metadata.prompt) params.prompt = metadata.prompt;
+          if (metadata.negative_prompt) params.negative_prompt = metadata.negative_prompt;
+          if (metadata.steps) params.steps = metadata.steps;
+          if (metadata.cfg_scale) params.cfg_scale = metadata.cfg_scale;
+          // Always use dimensions from the queued image
+          if (metadata.width) params.width = metadata.width;
+          if (metadata.height) params.height = metadata.height;
+          if (metadata.sampler_name) params.sampler_name = metadata.sampler_name;
+        }
+        
+        // Apply custom params on top
+        if (item.customParams) {
+          params = { ...params, ...item.customParams };
+        }
         
         // Clean prompts from cs/csn
         params.prompt = cleanPromptForGeneration(params.prompt || '');
@@ -175,18 +200,25 @@ export const GenerateTab: React.FC = () => {
           params.prompt = mergePrompts(params.prompt, cleanRefPrompt);
           params.negative_prompt = mergePrompts(params.negative_prompt, cleanRefNegPrompt);
           
-          // Reference takes priority for these settings
+          // Reference seed but keep dimensions from queued image
           params.seed = refMetadata.seed || params.seed;
-          params.width = refMetadata.width || params.width;
-          params.height = refMetadata.height || params.height;
+          // Don't override width/height if they came from the queued image metadata
+          if (!metadata?.width && refMetadata.width) params.width = refMetadata.width;
+          if (!metadata?.height && refMetadata.height) params.height = refMetadata.height;
           
           // Other params from reference unless custom params override
           if (!item.customParams?.steps) params.steps = refMetadata.steps || params.steps;
           if (!item.customParams?.cfg_scale) params.cfg_scale = refMetadata.cfg_scale || params.cfg_scale;
           if (!item.customParams?.sampler_name) params.sampler_name = refMetadata.sampler_name || params.sampler_name;
           
-          // Set up img2img
-          params.init_images = [await imageToBase64(refPath)];
+          // Set up img2img if enabled
+          if (settings.defaultParams.enable_img2img !== false) {
+            params.init_images = [await imageToBase64(refPath)];
+            params.denoising_strength = item.customParams?.denoising_strength || settings.defaultParams.denoising_strength || 0.75;
+          }
+        } else if (settings.defaultParams.enable_img2img !== false && item.imagePath) {
+          // Use queue item image for img2img if no reference image
+          params.init_images = [await imageToBase64(item.imagePath)];
           params.denoising_strength = item.customParams?.denoising_strength || settings.defaultParams.denoising_strength || 0.75;
         }
         
@@ -312,45 +344,222 @@ export const GenerateTab: React.FC = () => {
           </div>
           
           {/* Generation Settings */}
-          <div className="bg-dark-surface p-4 rounded-lg">
-            <h3 className="text-lg font-bold mb-4">Generation Settings</h3>
-            <div className="space-y-4">
-              {/* LoRA text box */}
-              <div>
-                <label className="block text-sm font-medium mb-1">Additional LoRAs</label>
-                <input
-                  type="text"
-                  className="w-full px-3 py-2 bg-dark-bg rounded border border-gray-600 focus:border-blue-500"
-                  placeholder="e.g., <lora:style_name:0.5>"
-                  value={loraText}
-                  onChange={(e) => setLoraText(e.target.value)}
-                />
-                <p className="text-xs text-gray-500 mt-1">
-                  These LoRAs will be added to all generations
-                </p>
+          <div className="bg-dark-surface p-4 rounded-lg space-y-6">
+            <div>
+              <h3 className="text-lg font-bold mb-4">Generation Settings</h3>
+              <div className="space-y-4">
+                {/* LoRA text box */}
+                <div>
+                  <label className="block text-sm font-medium mb-1">Additional LoRAs</label>
+                  <input
+                    type="text"
+                    className="w-full px-3 py-2 bg-dark-bg rounded border border-gray-600 focus:border-blue-500"
+                    placeholder="e.g., <lora:style_name:0.5>"
+                    value={loraText}
+                    onChange={(e) => setLoraText(e.target.value)}
+                  />
+                  <p className="text-xs text-gray-500 mt-1">
+                    These LoRAs will be added to all generations
+                  </p>
+                </div>
+                
+                {/* ADetailer prompts */}
+                <div>
+                  <label className="block text-sm font-medium mb-1">ADetailer Prompt</label>
+                  <textarea
+                    className="w-full px-3 py-2 bg-dark-bg rounded border border-gray-600 focus:border-blue-500"
+                    rows={2}
+                    placeholder="Additional prompts for ADetailer..."
+                    value={adetailerPrompt}
+                    onChange={(e) => setAdetailerPrompt(e.target.value)}
+                  />
+                </div>
+                
+                <div>
+                  <label className="block text-sm font-medium mb-1">ADetailer Negative Prompt</label>
+                  <textarea
+                    className="w-full px-3 py-2 bg-dark-bg rounded border border-gray-600 focus:border-blue-500"
+                    rows={2}
+                    placeholder="Additional negative prompts for ADetailer..."
+                    value={adetailerNegPrompt}
+                    onChange={(e) => setAdetailerNegPrompt(e.target.value)}
+                  />
+                </div>
               </div>
-              
-              {/* ADetailer prompts */}
-              <div>
-                <label className="block text-sm font-medium mb-1">ADetailer Prompt</label>
-                <textarea
-                  className="w-full px-3 py-2 bg-dark-bg rounded border border-gray-600 focus:border-blue-500"
-                  rows={2}
-                  placeholder="Additional prompts for ADetailer..."
-                  value={adetailerPrompt}
-                  onChange={(e) => setAdetailerPrompt(e.target.value)}
-                />
-              </div>
-              
-              <div>
-                <label className="block text-sm font-medium mb-1">ADetailer Negative Prompt</label>
-                <textarea
-                  className="w-full px-3 py-2 bg-dark-bg rounded border border-gray-600 focus:border-blue-500"
-                  rows={2}
-                  placeholder="Additional negative prompts for ADetailer..."
-                  value={adetailerNegPrompt}
-                  onChange={(e) => setAdetailerNegPrompt(e.target.value)}
-                />
+            </div>
+            
+            {/* Default Parameters */}
+            <div>
+              <h3 className="text-lg font-bold mb-4">Default Parameters</h3>
+              <div className="space-y-3">
+                {/* Prompt fields */}
+                <div>
+                  <label className="text-xs text-gray-400">Prompt</label>
+                  <textarea
+                    className="w-full px-2 py-1 bg-dark-bg rounded border border-gray-600 text-sm"
+                    value={settings.defaultParams.prompt || ''}
+                    onChange={(e) => updateSettings({
+                      defaultParams: { ...settings.defaultParams, prompt: e.target.value }
+                    })}
+                    rows={3}
+                    placeholder="Default prompt..."
+                  />
+                </div>
+                
+                <div>
+                  <label className="text-xs text-gray-400">Negative Prompt</label>
+                  <textarea
+                    className="w-full px-2 py-1 bg-dark-bg rounded border border-gray-600 text-sm"
+                    value={settings.defaultParams.negative_prompt || ''}
+                    onChange={(e) => updateSettings({
+                      defaultParams: { ...settings.defaultParams, negative_prompt: e.target.value }
+                    })}
+                    rows={2}
+                    placeholder="Default negative prompt..."
+                  />
+                </div>
+                
+                {/* Other parameters */}
+                <div className="grid grid-cols-2 gap-2 text-sm">
+                  <div>
+                    <label className="text-xs text-gray-400">Steps</label>
+                    <input
+                      type="number"
+                      className="w-full px-2 py-1 bg-dark-bg rounded border border-gray-600"
+                      value={settings.defaultParams.steps}
+                      onChange={(e) => updateSettings({
+                        defaultParams: { ...settings.defaultParams, steps: parseInt(e.target.value) }
+                      })}
+                      min={1}
+                      max={150}
+                    />
+                  </div>
+                  <div>
+                    <label className="text-xs text-gray-400">CFG Scale</label>
+                    <input
+                      type="number"
+                      className="w-full px-2 py-1 bg-dark-bg rounded border border-gray-600"
+                      value={settings.defaultParams.cfg_scale}
+                      onChange={(e) => updateSettings({
+                        defaultParams: { ...settings.defaultParams, cfg_scale: parseFloat(e.target.value) }
+                      })}
+                      min={1}
+                      max={30}
+                      step={0.5}
+                    />
+                  </div>
+                  <div>
+                    <label className="text-xs text-gray-400">Width</label>
+                    <input
+                      type="number"
+                      className="w-full px-2 py-1 bg-dark-bg rounded border border-gray-600"
+                      value={settings.defaultParams.width}
+                      onChange={(e) => updateSettings({
+                        defaultParams: { ...settings.defaultParams, width: parseInt(e.target.value) }
+                      })}
+                      min={64}
+                      max={2048}
+                      step={64}
+                    />
+                  </div>
+                  <div>
+                    <label className="text-xs text-gray-400">Height</label>
+                    <input
+                      type="number"
+                      className="w-full px-2 py-1 bg-dark-bg rounded border border-gray-600"
+                      value={settings.defaultParams.height}
+                      onChange={(e) => updateSettings({
+                        defaultParams: { ...settings.defaultParams, height: parseInt(e.target.value) }
+                      })}
+                      min={64}
+                      max={2048}
+                      step={64}
+                    />
+                  </div>
+                  <div className="col-span-2">
+                    <label className="text-xs text-gray-400">Sampler</label>
+                    <select
+                      className="w-full px-2 py-1 bg-dark-bg rounded border border-gray-600"
+                      value={settings.defaultParams.sampler_name}
+                      onChange={(e) => updateSettings({
+                        defaultParams: { ...settings.defaultParams, sampler_name: e.target.value }
+                      })}
+                    >
+                      <option value="Euler a">Euler a</option>
+                      <option value="Euler">Euler</option>
+                      <option value="LMS">LMS</option>
+                      <option value="Heun">Heun</option>
+                      <option value="DPM2">DPM2</option>
+                      <option value="DPM2 a">DPM2 a</option>
+                      <option value="DPM++ 2S a">DPM++ 2S a</option>
+                      <option value="DPM++ 2M">DPM++ 2M</option>
+                      <option value="DPM++ SDE">DPM++ SDE</option>
+                      <option value="DPM++ 2M SDE">DPM++ 2M SDE</option>
+                      <option value="DPM fast">DPM fast</option>
+                      <option value="DPM adaptive">DPM adaptive</option>
+                      <option value="LMS Karras">LMS Karras</option>
+                      <option value="DPM2 Karras">DPM2 Karras</option>
+                      <option value="DPM2 a Karras">DPM2 a Karras</option>
+                      <option value="DPM++ 2S a Karras">DPM++ 2S a Karras</option>
+                      <option value="DPM++ 2M Karras">DPM++ 2M Karras</option>
+                      <option value="DPM++ SDE Karras">DPM++ SDE Karras</option>
+                      <option value="DPM++ 2M SDE Karras">DPM++ 2M SDE Karras</option>
+                      <option value="DDIM">DDIM</option>
+                      <option value="PLMS">PLMS</option>
+                      <option value="UniPC">UniPC</option>
+                    </select>
+                  </div>
+                </div>
+                
+                {/* Show info if reference image is set */}
+                {referenceImage && (
+                  <div className="mt-3 space-y-3">
+                    <div className="text-xs text-gray-400">
+                      <p>Parameters populated from reference image</p>
+                    </div>
+                    
+                    {/* Img2Img Settings */}
+                    <div className="p-3 bg-dark-bg rounded-lg border border-gray-700">
+                      <h4 className="text-sm font-medium mb-2">Image to Image Settings</h4>
+                      <div className="space-y-3">
+                        <div className="flex items-center gap-2">
+                          <input
+                            type="checkbox"
+                            id="enable-img2img"
+                            checked={settings.defaultParams.enable_img2img !== false}
+                            onChange={(e) => updateSettings({
+                              defaultParams: { ...settings.defaultParams, enable_img2img: e.target.checked }
+                            })}
+                            className="rounded"
+                          />
+                          <label htmlFor="enable-img2img" className="text-sm">
+                            Enable img2img for all queue items
+                          </label>
+                        </div>
+                        
+                        <div>
+                          <label className="text-xs text-gray-400">Denoising Strength</label>
+                          <input
+                            type="range"
+                            className="w-full"
+                            value={settings.defaultParams.denoising_strength || 0.75}
+                            onChange={(e) => updateSettings({
+                              defaultParams: { ...settings.defaultParams, denoising_strength: parseFloat(e.target.value) }
+                            })}
+                            min={0}
+                            max={1}
+                            step={0.05}
+                          />
+                          <div className="flex justify-between text-xs text-gray-500 mt-1">
+                            <span>0 (identical)</span>
+                            <span className="font-medium">{(settings.defaultParams.denoising_strength || 0.75).toFixed(2)}</span>
+                            <span>1 (new)</span>
+                          </div>
+                        </div>
+                      </div>
+                    </div>
+                  </div>
+                )}
               </div>
             </div>
           </div>
@@ -370,134 +579,8 @@ export const GenerateTab: React.FC = () => {
           </div>
           
           {/* Recent Generations */}
-          <div className="bg-dark-surface p-4 rounded-lg" style={{ maxHeight: '50vh' }}>
+          <div className="bg-dark-surface p-4 rounded-lg overflow-hidden" style={{ maxHeight: '50vh' }}>
             <RecentGenerations />
-          </div>
-          
-          {/* Default Generation Parameters */}
-          <div className="bg-dark-surface p-4 rounded-lg">
-            <h3 className="text-lg font-bold mb-4">Default Parameters</h3>
-            <div className="grid grid-cols-2 gap-2 text-sm">
-              <div>
-                <label className="text-xs text-gray-400">Steps</label>
-                <input
-                  type="number"
-                  className="w-full px-2 py-1 bg-dark-bg rounded border border-gray-600"
-                  value={settings.defaultParams.steps}
-                  onChange={(e) => updateSettings({
-                    defaultParams: { ...settings.defaultParams, steps: parseInt(e.target.value) }
-                  })}
-                  min={1}
-                  max={150}
-                />
-              </div>
-              <div>
-                <label className="text-xs text-gray-400">CFG Scale</label>
-                <input
-                  type="number"
-                  className="w-full px-2 py-1 bg-dark-bg rounded border border-gray-600"
-                  value={settings.defaultParams.cfg_scale}
-                  onChange={(e) => updateSettings({
-                    defaultParams: { ...settings.defaultParams, cfg_scale: parseFloat(e.target.value) }
-                  })}
-                  min={1}
-                  max={30}
-                  step={0.5}
-                />
-              </div>
-              <div>
-                <label className="text-xs text-gray-400">Width</label>
-                <input
-                  type="number"
-                  className="w-full px-2 py-1 bg-dark-bg rounded border border-gray-600"
-                  value={settings.defaultParams.width}
-                  onChange={(e) => updateSettings({
-                    defaultParams: { ...settings.defaultParams, width: parseInt(e.target.value) }
-                  })}
-                  min={64}
-                  max={2048}
-                  step={64}
-                />
-              </div>
-              <div>
-                <label className="text-xs text-gray-400">Height</label>
-                <input
-                  type="number"
-                  className="w-full px-2 py-1 bg-dark-bg rounded border border-gray-600"
-                  value={settings.defaultParams.height}
-                  onChange={(e) => updateSettings({
-                    defaultParams: { ...settings.defaultParams, height: parseInt(e.target.value) }
-                  })}
-                  min={64}
-                  max={2048}
-                  step={64}
-                />
-              </div>
-              <div className="col-span-2">
-                <label className="text-xs text-gray-400">Sampler</label>
-                <select
-                  className="w-full px-2 py-1 bg-dark-bg rounded border border-gray-600"
-                  value={settings.defaultParams.sampler_name}
-                  onChange={(e) => updateSettings({
-                    defaultParams: { ...settings.defaultParams, sampler_name: e.target.value }
-                  })}
-                >
-                  <option value="Euler a">Euler a</option>
-                  <option value="Euler">Euler</option>
-                  <option value="LMS">LMS</option>
-                  <option value="Heun">Heun</option>
-                  <option value="DPM2">DPM2</option>
-                  <option value="DPM2 a">DPM2 a</option>
-                  <option value="DPM++ 2S a">DPM++ 2S a</option>
-                  <option value="DPM++ 2M">DPM++ 2M</option>
-                  <option value="DPM++ SDE">DPM++ SDE</option>
-                  <option value="DPM++ 2M SDE">DPM++ 2M SDE</option>
-                  <option value="DPM fast">DPM fast</option>
-                  <option value="DPM adaptive">DPM adaptive</option>
-                  <option value="LMS Karras">LMS Karras</option>
-                  <option value="DPM2 Karras">DPM2 Karras</option>
-                  <option value="DPM2 a Karras">DPM2 a Karras</option>
-                  <option value="DPM++ 2S a Karras">DPM++ 2S a Karras</option>
-                  <option value="DPM++ 2M Karras">DPM++ 2M Karras</option>
-                  <option value="DPM++ SDE Karras">DPM++ SDE Karras</option>
-                  <option value="DPM++ 2M SDE Karras">DPM++ 2M SDE Karras</option>
-                  <option value="DDIM">DDIM</option>
-                  <option value="PLMS">PLMS</option>
-                  <option value="UniPC">UniPC</option>
-                </select>
-              </div>
-            </div>
-            
-            {/* Show info if reference image is set */}
-            {referenceImage && (
-              <div className="mt-3 space-y-3">
-                <div className="text-xs text-gray-400">
-                  <p>Parameters populated from reference image</p>
-                </div>
-                
-                {/* Img2Img Settings */}
-                <div className="p-3 bg-dark-bg rounded-lg border border-gray-700">
-                  <h4 className="text-sm font-medium mb-2">Image to Image Settings</h4>
-                  <div>
-                    <label className="text-xs text-gray-400">Denoising Strength</label>
-                    <input
-                      type="number"
-                      className="w-full px-2 py-1 bg-dark-surface rounded border border-gray-600 text-sm"
-                      value={settings.defaultParams.denoising_strength || 0.75}
-                      onChange={(e) => updateSettings({
-                        defaultParams: { ...settings.defaultParams, denoising_strength: parseFloat(e.target.value) }
-                      })}
-                      min={0}
-                      max={1}
-                      step={0.05}
-                    />
-                    <p className="text-xs text-gray-500 mt-1">
-                      Lower = more like reference, Higher = more variation (0-1)
-                    </p>
-                  </div>
-                </div>
-              </div>
-            )}
           </div>
         </div>
       </div>

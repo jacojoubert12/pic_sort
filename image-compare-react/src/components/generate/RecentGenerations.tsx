@@ -2,7 +2,7 @@ import React, { useState, useEffect } from 'react';
 import { imageApi } from '@/services/api';
 import { useStore } from '@/store/useStore';
 import { Lightbox } from '@/components/common/Lightbox';
-import { Grid, List, FileImage, Pin, Eye } from 'lucide-react';
+import { Grid, List, FileImage, Pin } from 'lucide-react';
 import type { ImageData } from '@/types';
 
 export const RecentGenerations: React.FC = () => {
@@ -48,9 +48,7 @@ export const RecentGenerations: React.FC = () => {
       <div className="flex justify-between items-center">
         <h3 className="text-sm font-medium text-gray-400">Recent Generations</h3>
         <button
-          className={`flex items-center gap-1 px-2 py-1 rounded text-sm ${
-            viewMode === 'grid' ? 'bg-blue-600' : 'bg-gray-600 hover:bg-gray-700'
-          }`}
+          className="flex items-center gap-1 px-2 py-1 bg-gray-600 hover:bg-gray-700 rounded text-sm"
           onClick={() => setViewMode(viewMode === 'grid' ? 'list' : 'grid')}
           title="Toggle view mode"
         >
@@ -60,7 +58,7 @@ export const RecentGenerations: React.FC = () => {
       
       {/* Content */}
       {viewMode === 'grid' ? (
-        <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-2 xl:grid-cols-3 2xl:grid-cols-4 gap-3">
+        <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-2 xl:grid-cols-3 2xl:grid-cols-4 gap-3 overflow-y-auto" style={{ maxHeight: 'calc(50vh - 100px)' }}>
           {recentImages.map((image, index) => (
             <div
               key={image.path}
@@ -96,16 +94,6 @@ export const RecentGenerations: React.FC = () => {
                     title="Use as Reference"
                   >
                     <Pin className="w-4 h-4" />
-                  </button>
-                  <button
-                    className="p-2 bg-purple-600 hover:bg-purple-700 rounded-full"
-                    onClick={(e) => {
-                      e.stopPropagation();
-                      openLightbox(index);
-                    }}
-                    title="View"
-                  >
-                    <Eye className="w-4 h-4" />
                   </button>
                 </div>
               </div>
@@ -162,16 +150,6 @@ export const RecentGenerations: React.FC = () => {
                   title="Use as Reference"
                 >
                   <Pin className="w-4 h-4" />
-                </button>
-                <button
-                  className="p-1.5 bg-purple-600 hover:bg-purple-700 rounded"
-                  onClick={(e) => {
-                    e.stopPropagation();
-                    openLightbox(index);
-                  }}
-                  title="View"
-                >
-                  <Eye className="w-4 h-4" />
                 </button>
               </div>
             </div>

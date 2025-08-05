@@ -24,6 +24,8 @@ export const Lightbox: React.FC<LightboxProps> = ({ images, initialIndex, onClos
   const lastTapRef = useRef<number>(0);
   const dragStartRef = useRef({ x: 0, y: 0, imgX: 0, imgY: 0 });
   const touchStartRef = useRef({ x: 0, y: 0, time: 0 });
+  const voteIntervalRef = useRef<ReturnType<typeof setInterval> | null>(null);
+  const voteTimeoutRef = useRef<ReturnType<typeof setTimeout> | null>(null);
   const swipeThreshold = 50; // minimum distance for swipe
   const swipeTimeout = 300; // max time for swipe gesture
   
@@ -67,12 +69,26 @@ export const Lightbox: React.FC<LightboxProps> = ({ images, initialIndex, onClos
     
     try {
       await imageApi.adjustScore(currentImage.path, adjustment);
-      setCurrentScore(currentScore + adjustment);
+      setCurrentScore(prev => prev + adjustment);
       // Update the image data in the parent component's state would be ideal here
     } catch (error) {
       console.error('Failed to adjust score:', error);
     }
   };
+  
+  // Cleanup vote intervals on unmount or image change
+  useEffect(() => {
+    return () => {
+      if (voteIntervalRef.current) {
+        clearInterval(voteIntervalRef.current);
+        voteIntervalRef.current = null;
+      }
+      if (voteTimeoutRef.current) {
+        clearTimeout(voteTimeoutRef.current);
+        voteTimeoutRef.current = null;
+      }
+    };
+  }, [currentImage]);
   
   // Touch/Mouse handlers
   const handleDoubleTap = (e: React.MouseEvent | React.TouchEvent) => {
@@ -80,9 +96,13 @@ export const Lightbox: React.FC<LightboxProps> = ({ images, initialIndex, onClos
     const timeSince = now - lastTapRef.current;
     
     if (timeSince < 300 && timeSince > 0) {
-      // Double tap detected - reset zoom
+      // Double tap detected - toggle zoom
       e.preventDefault();
-      resetZoom();
+      if (zoom === 1) {
+        setZoom(2); // Zoom in to 2x
+      } else {
+        resetZoom(); // Reset to 1x
+      }
     }
     
     lastTapRef.current = now;
@@ -301,8 +321,50 @@ export const Lightbox: React.FC<LightboxProps> = ({ images, initialIndex, onClos
             {/* Vote buttons and score */}
             <button
               className="text-white hover:bg-white/20 rounded-full w-10 h-10 flex items-center justify-center text-2xl"
-              onClick={() => handleVote(-1)}
-              title="Vote down (-1)"
+              onMouseDown={(e) => {
+                e.preventDefault();
+                e.stopPropagation();
+                // Vote immediately
+                handleVote(-1);
+                // Start continuous voting after a short delay
+                let count = 0;
+                const startInterval = () => {
+                  voteIntervalRef.current = setInterval(() => {
+                    handleVote(-1);
+                    count++;
+                    // Speed up after holding for a bit
+                    if (count === 10 && voteIntervalRef.current) {
+                      clearInterval(voteIntervalRef.current);
+                      voteIntervalRef.current = setInterval(() => {
+                        handleVote(-1);
+                      }, 50);
+                    }
+                  }, 200);
+                };
+                // Start voting after a short delay
+                voteTimeoutRef.current = setTimeout(startInterval, 300);
+              }}
+              onMouseUp={() => {
+                if (voteIntervalRef.current) {
+                  clearInterval(voteIntervalRef.current);
+                  voteIntervalRef.current = null;
+                }
+                if (voteTimeoutRef.current) {
+                  clearTimeout(voteTimeoutRef.current);
+                  voteTimeoutRef.current = null;
+                }
+              }}
+              onMouseLeave={() => {
+                if (voteIntervalRef.current) {
+                  clearInterval(voteIntervalRef.current);
+                  voteIntervalRef.current = null;
+                }
+                if (voteTimeoutRef.current) {
+                  clearTimeout(voteTimeoutRef.current);
+                  voteTimeoutRef.current = null;
+                }
+              }}
+              title="Vote down (hold to repeat)"
             >
               ▼
             </button>
@@ -311,8 +373,50 @@ export const Lightbox: React.FC<LightboxProps> = ({ images, initialIndex, onClos
             </span>
             <button
               className="text-white hover:bg-white/20 rounded-full w-10 h-10 flex items-center justify-center text-2xl"
-              onClick={() => handleVote(1)}
-              title="Vote up (+1)"
+              onMouseDown={(e) => {
+                e.preventDefault();
+                e.stopPropagation();
+                // Vote immediately
+                handleVote(1);
+                // Start continuous voting after a short delay
+                let count = 0;
+                const startInterval = () => {
+                  voteIntervalRef.current = setInterval(() => {
+                    handleVote(1);
+                    count++;
+                    // Speed up after holding for a bit
+                    if (count === 10 && voteIntervalRef.current) {
+                      clearInterval(voteIntervalRef.current);
+                      voteIntervalRef.current = setInterval(() => {
+                        handleVote(1);
+                      }, 50);
+                    }
+                  }, 200);
+                };
+                // Start voting after a short delay
+                voteTimeoutRef.current = setTimeout(startInterval, 300);
+              }}
+              onMouseUp={() => {
+                if (voteIntervalRef.current) {
+                  clearInterval(voteIntervalRef.current);
+                  voteIntervalRef.current = null;
+                }
+                if (voteTimeoutRef.current) {
+                  clearTimeout(voteTimeoutRef.current);
+                  voteTimeoutRef.current = null;
+                }
+              }}
+              onMouseLeave={() => {
+                if (voteIntervalRef.current) {
+                  clearInterval(voteIntervalRef.current);
+                  voteIntervalRef.current = null;
+                }
+                if (voteTimeoutRef.current) {
+                  clearTimeout(voteTimeoutRef.current);
+                  voteTimeoutRef.current = null;
+                }
+              }}
+              title="Vote up (hold to repeat)"
             >
               ▲
             </button>

@@ -1,0 +1,54 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <title>Test Basic Functions</title>
+</head>
+<body>
+    <h1>Testing Basic Functions</h1>
+    
+    <h2>Tab System Test</h2>
+    <button onclick="testShowTab()">Test showTab</button>
+    
+    <h2>Selection Test</h2>
+    <button onclick="toggleSelectMode()">Toggle Select Mode</button>
+    
+    <div id="output"></div>
+    
+    <script>
+        function log(msg) {
+            document.getElementById('output').innerHTML += '<p>' + msg + '</p>';
+        }
+        
+        function testShowTab() {
+            try {
+                if (typeof showTab === 'function') {
+                    log('showTab function exists');
+                    showTab('explorer');
+                    log('Called showTab("explorer") - check if it worked');
+                } else {
+                    log('ERROR: showTab function not found');
+                }
+            } catch (e) {
+                log('ERROR: ' + e.message);
+            }
+        }
+        
+        // Check if script loaded
+        window.addEventListener('load', () => {
+            log('Page loaded');
+            
+            // Check for key functions
+            const functions = ['showTab', 'toggleSelectMode', 'addSelectedToQueue', 'filterExplorerImages'];
+            functions.forEach(fn => {
+                if (typeof window[fn] === 'function') {
+                    log('✓ ' + fn + ' exists');
+                } else {
+                    log('✗ ' + fn + ' missing');
+                }
+            });
+        });
+    </script>
+    
+    <script src="script.js"></script>
+</body>
+</html>

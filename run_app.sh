@@ -36,18 +36,25 @@ echo "Backend PID: $BACKEND_PID"
 echo "Frontend PID: $FRONTEND_PID"
 echo ""
 
-# Get the IP address
+# Get the IP address and hostname
 IP_ADDR=$(hostname -I | awk '{print $1}')
+HOSTNAME=$(hostname)
 
 echo "Image Compare app is running!"
+echo ""
+if [ "$DEV_MODE" = true ]; then
+    echo "Mode: DEVELOPMENT"
+else
+    echo "Mode: PRODUCTION"
+fi
 echo ""
 echo "Access locally:"
 echo "  Backend API: http://localhost:3000"
 echo "  Frontend UI: http://localhost:5173"
 echo ""
 echo "Access from other devices on your network:"
-echo "  Backend API: http://${IP_ADDR}:3000"
-echo "  Frontend UI: http://${IP_ADDR}:5173"
+echo "  Backend API: http://${HOSTNAME}:3000 or http://${IP_ADDR}:3000"
+echo "  Frontend UI: http://${HOSTNAME}:5173 or http://${IP_ADDR}:5173"
 echo ""
 echo "Press Ctrl+C to stop both servers"
 

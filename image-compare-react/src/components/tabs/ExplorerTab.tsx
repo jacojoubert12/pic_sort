@@ -17,7 +17,6 @@ export const ExplorerTab: React.FC = () => {
     clearSelection,
     setSelectMode,
     addToQueue,
-    setReferenceImage,
     settings,
     explorerPath,
     setExplorerPath,
@@ -25,7 +24,7 @@ export const ExplorerTab: React.FC = () => {
   
   const [loading, setLoading] = useState(false);
   const [images, setImages] = useState<ImageData[]>([]);
-  const [allDirectories, setAllDirectories] = useState<string[]>([]);
+  const [, setAllDirectories] = useState<string[]>([]);
   const [viewMode, setViewMode] = useState<'grid' | 'list'>('grid');
   const [selectedDir, setSelectedDir] = useState<string | null>(explorerPath !== settings.sourcePath ? explorerPath : null);
   const [searchQuery, setSearchQuery] = useState('');
@@ -177,16 +176,6 @@ export const ExplorerTab: React.FC = () => {
     }
   }, [isSelectMode, toggleImageSelection, filteredImages]);
   
-  // Handle mark status
-  const handleMarkStatus = useCallback(async (imagePath: string, status: string) => {
-    try {
-      await imageApi.markStatus(imagePath, status);
-      // Reload to show updated status
-      await loadData();
-    } catch (error) {
-      console.error('Failed to mark status:', error);
-    }
-  }, [loadData]);
   
   // Handle bulk operations
   const handleBulkAddToQueue = useCallback(() => {
@@ -216,14 +205,6 @@ export const ExplorerTab: React.FC = () => {
     await loadData();
   }, [selectedImages, clearSelection, setSelectMode, loadData]);
   
-  // Select all visible images
-  const selectAll = useCallback(() => {
-    filteredImages.forEach(img => {
-      if (!selectedImages.has(img.path)) {
-        toggleImageSelection(img.path);
-      }
-    });
-  }, [filteredImages, selectedImages, toggleImageSelection]);
   
   // Render image actions
   const renderImageActions = useCallback((image: ImageData) => (
@@ -500,7 +481,7 @@ export const ExplorerTab: React.FC = () => {
                   onImageClick={handleImageClick}
                   selectedImages={selectedImages}
                   isSelectMode={isSelectMode}
-                  onToggleSelection={toggleImageSelection}
+                  
                   renderActions={!isSelectMode ? renderImageActions : undefined}
                 />
               </div>
@@ -527,7 +508,6 @@ interface ImageListProps {
   onImageClick: (image: ImageData, event: React.MouseEvent) => void;
   selectedImages: Set<string>;
   isSelectMode: boolean;
-  onToggleSelection: (path: string) => void;
   renderActions?: (image: ImageData) => React.ReactNode;
 }
 
@@ -536,7 +516,6 @@ const ImageList: React.FC<ImageListProps> = React.memo(({
   onImageClick,
   selectedImages,
   isSelectMode,
-  onToggleSelection,
   renderActions,
 }) => {
   return (

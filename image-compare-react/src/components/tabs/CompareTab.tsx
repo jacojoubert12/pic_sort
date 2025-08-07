@@ -107,8 +107,8 @@ export const CompareTab: React.FC = () => {
         // Don't reload images
       } else if (comparisonPair) {
         // For other statuses, just reload that specific image
-        const updatedData = await imageApi.getImageData(imagePath);
-        const newImageData = { ...imageData, [imagePath]: updatedData };
+        await imageApi.getImageData(imagePath);
+        const newImageData = { ...imageData, [imagePath]: await imageApi.getImageData(imagePath) };
         setImageData(newImageData);
         
         // If marked as "bad", replace just that image
@@ -331,7 +331,7 @@ const ComparisonImage = React.memo<ComparisonImageProps>(({
               e.stopPropagation();
               // Reload just this image
               const { imageApi } = await import('@/services/api');
-              const updatedData = await imageApi.getImageData(imagePath);
+              await imageApi.getImageData(imagePath);
               const comparisonPair = useStore.getState().comparisonPair;
               if (comparisonPair) {
                 // Force re-render by updating the comparison pair

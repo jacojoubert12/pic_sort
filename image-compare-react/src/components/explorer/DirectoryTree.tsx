@@ -10,12 +10,6 @@ interface DirectoryNode {
   imageCount?: number;
 }
 
-interface InternalDirectoryNode {
-  path: string;
-  name: string;
-  children?: Record<string, InternalDirectoryNode>;
-  imageCount?: number;
-}
 
 interface DirectoryTreeProps {
   selectedDir: string | null;
@@ -92,67 +86,6 @@ export const DirectoryTree: React.FC<DirectoryTreeProps> = ({ selectedDir, onSel
     }
   };
   
-  const buildTree = (paths: string[], basePath: string): DirectoryNode[] => {
-    const root: Record<string, InternalDirectoryNode> = {};
-    
-    paths.forEach(path => {
-      // Get relative path from basePath
-      const relativePath = path === basePath ? '' : path.substring(basePath.length + 1);
-      if (!relativePath && path !== basePath) return;
-      
-      if (path === basePath) {
-        // Add root node
-        const parts = basePath.split('/').filter(part => part);
-        const rootName = parts[parts.length - 1] || 'Root';
-        root[rootName] = {
-          path: basePath,
-          name: rootName,
-          children: {},
-        };
-      } else {
-        // Add child nodes
-        const parts = relativePath.split('/').filter(part => part);
-        const rootParts = basePath.split('/').filter(part => part);
-        const rootName = rootParts[rootParts.length - 1] || 'Root';
-        
-        if (!root[rootName]) {
-          root[rootName] = {
-            path: basePath,
-            name: rootName,
-            children: {},
-          };
-        }
-        
-        let current = root[rootName].children as Record<string, InternalDirectoryNode>;
-        let currentPath = basePath;
-        
-        parts.forEach((part, index) => {
-          currentPath = `${currentPath}/${part}`;
-          
-          if (!current[part]) {
-            current[part] = {
-              path: currentPath,
-              name: part,
-              children: index < parts.length - 1 ? {} : undefined,
-            };
-          }
-          
-          if (index < parts.length - 1) {
-            current = current[part].children as Record<string, InternalDirectoryNode>;
-          }
-        });
-      }
-    });
-    
-    const convertToArray = (obj: Record<string, InternalDirectoryNode>): DirectoryNode[] => {
-      return Object.values(obj).map(node => ({
-        ...node,
-        children: node.children ? convertToArray(node.children) : undefined,
-      })).sort((a, b) => a.name.localeCompare(b.name));
-    };
-    
-    return convertToArray(root);
-  };
   
   const toggleExpanded = (path: string) => {
     const newExpanded = new Set(expanded);

@@ -146,7 +146,7 @@ export const imageApi = {
   },
   
   // Track ranking interaction
-  trackInteraction: async (path: string, interactionType: string): Promise<void> => {
+  trackInteraction: async (_path: string, _interactionType: string): Promise<void> => {
     // Silently skip tracking for now as endpoint doesn't exist
     // await api.post('/track-interaction', { path, interactionType });
     return Promise.resolve();

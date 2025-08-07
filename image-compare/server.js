@@ -1397,6 +1397,7 @@ app.delete('/api/images/:imagePath', async (req, res) => {
     }
 });
 
-app.listen(PORT, () => {
+app.listen(PORT, '0.0.0.0', () => {
     console.log(`Image comparison server running at http://0.0.0.0:${PORT}`);
+    console.log(`Available on your network at http://${require('os').networkInterfaces().eth0?.[0]?.address || require('os').networkInterfaces().en0?.[0]?.address || require('os').networkInterfaces().wlan0?.[0]?.address || '0.0.0.0'}:${PORT}`);
 });

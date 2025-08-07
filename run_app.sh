@@ -1,5 +1,11 @@
 #!/bin/bash
 
+# Check for --dev flag
+DEV_MODE=false
+if [ "$1" = "--dev" ]; then
+    DEV_MODE=true
+fi
+
 # Start the backend server
 echo "Starting backend server on port 3000..."
 cd /home/ai/proj/scratch/utils/img_compare/image-compare && node server.js &
@@ -17,8 +23,13 @@ if [ ! -d "node_modules" ]; then
 fi
 
 # Start the React frontend
-echo "Starting React frontend on port 5173..."
-npm run dev &
+if [ "$DEV_MODE" = true ]; then
+    echo "Starting React frontend in development mode with network access on port 5173..."
+    npm run dev &
+else
+    echo "Starting React frontend in production mode with network access on port 5173..."
+    npm run build && npm run preview &
+fi
 FRONTEND_PID=$!
 
 echo "Backend PID: $BACKEND_PID"

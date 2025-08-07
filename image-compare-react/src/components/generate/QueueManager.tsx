@@ -205,7 +205,7 @@ const PreviewPrompt: React.FC<{ item: QueueItem }> = ({ item }) => {
   
   React.useEffect(() => {
     const loadPreview = async () => {
-      const { referenceImage, settings } = useStore.getState();
+      const { referenceImage, settings: _settings } = useStore.getState();
       
       const { generationApi } = await import('@/services/api');
       

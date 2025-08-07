@@ -3,7 +3,7 @@ import { useStore } from '@/store/useStore';
 import { api } from '@/services/api';
 
 export const SettingsTab: React.FC = () => {
-  const { settings, updateSettings } = useStore();
+  const { updateSettings } = useStore();
   const [sourcePath, setSourcePath] = useState('/media/ai/Lexar/Other/Gen/incoming/output');
   const [exportPath, setExportPath] = useState('/media/ai/Lexar/Other/Gen/best/sorted_results');
   const [recentDirs, setRecentDirs] = useState<string[]>([]);

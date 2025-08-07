@@ -35,7 +35,7 @@ export const ResultsTab: React.FC = () => {
     loadResults();
   }, [filter]);
   
-  const handleImageClick = useCallback((image: ImageData, event: React.MouseEvent) => {
+  const handleImageClick = useCallback((image: ImageData, __event: React.MouseEvent) => {
     // Open in lightbox
     setLightboxImages(results);
     setLightboxIndex(results.findIndex(img => img.path === image.path));
@@ -158,7 +158,7 @@ export const ResultsTab: React.FC = () => {
 // List view component
 interface ResultsListProps {
   images: ImageData[];
-  onImageClick: (image: ImageData, event: React.MouseEvent) => void;
+  onImageClick: (image: ImageData, __event: React.MouseEvent) => void;
   onImageAction: (action: string, imagePath: string) => void;
 }
 

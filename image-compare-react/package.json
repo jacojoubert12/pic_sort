@@ -4,9 +4,9 @@
   "description": "AI Image Comparison and Generation Management System",
   "type": "module",
   "scripts": {
-    "dev": "vite --host",
+    "dev": "vite",
     "build": "tsc && vite build",
-    "preview": "vite preview --host --port 5173",
+    "preview": "vite preview",
     "server": "node server/index.js"
   },
   "dependencies": {

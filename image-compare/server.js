@@ -10,9 +10,9 @@ const DATA_DIR = path.join(__dirname, 'data');
 const SETTINGS_FILE = path.join(DATA_DIR, 'settings.json');
 
 function getScoresFile(sourcePath) {
-    // Create a safe filename from the directory path
-    const safeName = sourcePath.replace(/[^a-zA-Z0-9]/g, '_').toLowerCase();
-    return path.join(DATA_DIR, `scores_${safeName}.json`);
+    // Always use the main scores.json file for all directories
+    // This prevents data loss when switching directories
+    return path.join(DATA_DIR, 'scores.json');
 }
 
 const DEFAULT_SETTINGS = {

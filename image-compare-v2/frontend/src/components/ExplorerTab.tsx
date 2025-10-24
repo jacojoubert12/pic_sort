@@ -148,8 +148,8 @@ export const ExplorerTab: React.FC = () => {
     }
   };
 
-  const handleBulkAddToQueue = () => {
-    Array.from(selectedImages).forEach(path => addToQueue(path));
+  const handleBulkAddToQueue = async () => {
+    await Promise.all(Array.from(selectedImages).map(path => addToQueue(path)));
     clearSelection();
     setSelectMode(false);
   };
@@ -526,7 +526,7 @@ export const ExplorerTab: React.FC = () => {
                       {/* Copy path button */}
                       <button
                         className="absolute top-2 left-2 w-6 h-6 bg-black bg-opacity-70 hover:bg-opacity-90 rounded flex items-center justify-center opacity-0 group-hover:opacity-100 transition-opacity"
-                        onClick={(e) => {
+                        onClick={async (e) => {
                           e.stopPropagation();
                           handleCopyPath(image.path);
                         }}
@@ -548,16 +548,16 @@ export const ExplorerTab: React.FC = () => {
                         <div className="absolute bottom-2 right-2 opacity-0 group-hover:opacity-100 transition-opacity flex gap-1">
                           <button
                             className="px-2 py-1 bg-blue-600 hover:bg-blue-700 rounded text-xs"
-                            onClick={(e) => {
+                            onClick={async (e) => {
                               e.stopPropagation();
-                              addToQueue(image.path);
+                              await addToQueue(image.path);
                             }}
                           >
                             Queue
                           </button>
                           <button
                             className="px-2 py-1 bg-gray-800 hover:bg-gray-900 rounded text-xs border border-gray-600"
-                            onClick={(e) => {
+                            onClick={async (e) => {
                               e.stopPropagation();
                               handleTrashImage(image.path);
                             }}
@@ -593,7 +593,7 @@ export const ExplorerTab: React.FC = () => {
                       {/* Copy path button */}
                       <button
                         className="absolute top-4 left-4 w-8 h-8 bg-black bg-opacity-70 hover:bg-opacity-90 rounded flex items-center justify-center opacity-0 group-hover:opacity-100 transition-opacity"
-                        onClick={(e) => {
+                        onClick={async (e) => {
                           e.stopPropagation();
                           handleCopyPath(image.path);
                         }}
@@ -622,7 +622,7 @@ export const ExplorerTab: React.FC = () => {
                         <div className="absolute bottom-4 right-4 opacity-0 group-hover:opacity-100 transition-opacity flex gap-2">
                           <button
                             className="px-4 py-2 bg-blue-600 hover:bg-blue-700 rounded"
-                            onClick={(e) => {
+                            onClick={async (e) => {
                               e.stopPropagation();
                               addToQueue(image.path);
                             }}
@@ -631,7 +631,7 @@ export const ExplorerTab: React.FC = () => {
                           </button>
                           <button
                             className="px-4 py-2 bg-gray-800 hover:bg-gray-900 rounded border border-gray-600"
-                            onClick={(e) => {
+                            onClick={async (e) => {
                               e.stopPropagation();
                               handleTrashImage(image.path);
                             }}

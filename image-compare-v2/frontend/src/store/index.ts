@@ -13,7 +13,7 @@ interface AppStore extends AppState {
   setSelectMode: (mode: boolean) => void;
 
   // Queue
-  addToQueue: (imagePath: string) => void;
+  addToQueue: (imagePath: string) => Promise<void>;
   removeFromQueue: (id: string) => void;
   clearQueue: () => void;
   updateQueueItem: (id: string, updates: Partial<QueueItem>) => void;
@@ -57,14 +57,34 @@ export const useStore = create<AppStore>((set) => ({
 
   setSelectMode: (mode) => set({ isSelectMode: mode }),
 
-  addToQueue: (imagePath) => set((state) => {
-    const newItem: QueueItem = {
-      id: Date.now().toString(),
-      imagePath,
-      status: 'pending',
-    };
-    return { queue: [...state.queue, newItem] };
-  }),
+  addToQueue: async (imagePath) => {
+    try {
+      // Try to extract metadata from the image
+      let extractedMetadata = undefined;
+      try {
+        const response = await fetch(`/api/image-metadata?path=${encodeURIComponent(imagePath)}`);
+        if (response.ok) {
+          extractedMetadata = await response.json();
+        }
+      } catch (error) {
+        console.warn('Failed to extract metadata for queued image:', error);
+        // Continue without metadata - it's not critical
+      }
+
+      const newItem: QueueItem = {
+        id: Date.now().toString() + Math.random().toString(36).substr(2, 9),
+        imagePath,
+        status: 'pending',
+        extractedMetadata,
+      };
+
+      set((state) => ({
+        queue: [...state.queue, newItem]
+      }));
+    } catch (error) {
+      console.error('Error adding to queue:', error);
+    }
+  },
 
   removeFromQueue: (id) => set((state) => ({
     queue: state.queue.filter(item => item.id !== id)

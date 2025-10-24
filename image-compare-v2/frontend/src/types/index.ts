@@ -39,4 +39,5 @@ export interface QueueItem {
   status: 'pending' | 'processing' | 'completed' | 'error';
   error?: string;
   referenceImage?: string;
+  extractedMetadata?: any; // Pre-extracted generation parameters from the image
 }

@@ -322,7 +322,7 @@ export const Lightbox: React.FC<LightboxProps> = ({ images, initialIndex, onClos
             {/* Action buttons */}
             <button
               className="text-white hover:bg-white/20 rounded-full w-10 h-10 flex items-center justify-center"
-              onClick={() => addToQueue(currentImage.path)}
+              onClick={async () => await addToQueue(currentImage.path)}
               title="Add to Queue (Q)"
             >
               <FileImage className="w-5 h-5" />

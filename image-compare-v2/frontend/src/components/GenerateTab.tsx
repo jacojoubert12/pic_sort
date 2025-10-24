@@ -699,11 +699,10 @@ export const GenerateTab: React.FC = () => {
           let type: 'txt2img' | 'img2img' = 'txt2img';
 
           if (item.imagePath) {
-            try {
-              // Try to extract metadata from the image
-              const response = await fetch(`/api/image-metadata?path=${encodeURIComponent(item.imagePath)}`);
-              if (response.ok) {
-                const rawMetadata = await response.json();
+            // First try to use pre-extracted metadata from the queue item
+            if (item.extractedMetadata) {
+              try {
+                const rawMetadata = item.extractedMetadata;
                 // Parse using smart metadata parser
                 if (rawMetadata.raw_parameters) {
                   originalParams = parseSDWebUIMetadata(rawMetadata.raw_parameters);
@@ -711,9 +710,26 @@ export const GenerateTab: React.FC = () => {
                   originalParams = rawMetadata;
                 }
                 type = originalParams.denoising_strength ? 'img2img' : 'txt2img';
+              } catch (error) {
+                console.warn('Failed to parse pre-extracted metadata:', error);
               }
-            } catch (error) {
-              console.error('Failed to extract metadata:', error);
+            } else {
+              // Fallback: try to extract metadata from the image
+              try {
+                const response = await fetch(`/api/image-metadata?path=${encodeURIComponent(item.imagePath)}`);
+                if (response.ok) {
+                  const rawMetadata = await response.json();
+                  // Parse using smart metadata parser
+                  if (rawMetadata.raw_parameters) {
+                    originalParams = parseSDWebUIMetadata(rawMetadata.raw_parameters);
+                  } else {
+                    originalParams = rawMetadata;
+                  }
+                  type = originalParams.denoising_strength ? 'img2img' : 'txt2img';
+                }
+              } catch (error) {
+                console.warn('Failed to extract metadata from image:', error);
+              }
             }
           }
 

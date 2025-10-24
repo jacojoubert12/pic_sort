@@ -288,7 +288,7 @@ export const TrashTab: React.FC = () => {
                       {/* Copy path button */}
                       <button
                         className="absolute top-2 left-2 w-6 h-6 bg-black bg-opacity-70 hover:bg-opacity-90 rounded flex items-center justify-center opacity-0 group-hover:opacity-100 transition-opacity"
-                        onClick={(e) => {
+                        onClick={async (e) => {
                           e.stopPropagation();
                           handleCopyPath(image.path);
                         }}
@@ -317,7 +317,7 @@ export const TrashTab: React.FC = () => {
                         <div className="absolute bottom-2 right-2 opacity-0 group-hover:opacity-100 transition-opacity flex gap-1">
                           <button
                             className="px-2 py-1 bg-green-600 hover:bg-green-700 rounded text-xs flex items-center gap-1"
-                            onClick={(e) => {
+                            onClick={async (e) => {
                               e.stopPropagation();
                               handleRestoreImage(image.path);
                             }}
@@ -327,9 +327,9 @@ export const TrashTab: React.FC = () => {
                           </button>
                           <button
                             className="px-2 py-1 bg-blue-600 hover:bg-blue-700 rounded text-xs"
-                            onClick={(e) => {
+                            onClick={async (e) => {
                               e.stopPropagation();
-                              addToQueue(image.path);
+                              await addToQueue(image.path);
                             }}
                           >
                             Queue
@@ -367,7 +367,7 @@ export const TrashTab: React.FC = () => {
                           {/* Copy path button */}
                           <button
                             className="absolute top-1 left-1 w-5 h-5 bg-black bg-opacity-70 hover:bg-opacity-90 rounded flex items-center justify-center"
-                            onClick={(e) => {
+                            onClick={async (e) => {
                               e.stopPropagation();
                               handleCopyPath(image.path);
                             }}
@@ -389,7 +389,7 @@ export const TrashTab: React.FC = () => {
                           <div className="flex gap-2">
                             <button
                               className="px-3 py-1 bg-green-600 hover:bg-green-700 rounded text-sm flex items-center gap-1"
-                              onClick={(e) => {
+                              onClick={async (e) => {
                                 e.stopPropagation();
                                 handleRestoreImage(image.path);
                               }}
@@ -399,9 +399,9 @@ export const TrashTab: React.FC = () => {
                             </button>
                             <button
                               className="px-3 py-1 bg-blue-600 hover:bg-blue-700 rounded text-sm"
-                              onClick={(e) => {
+                              onClick={async (e) => {
                                 e.stopPropagation();
-                                addToQueue(image.path);
+                                await addToQueue(image.path);
                               }}
                             >
                               Queue

@@ -314,9 +314,9 @@ export const CompareTab: React.FC = () => {
                   <div className="flex gap-1">
                     <button
                       className="px-2 py-1 bg-blue-600 hover:bg-blue-700 rounded"
-                      onClick={(e) => {
+                      onClick={async (e) => {
                         e.stopPropagation();
-                        addToQueue(imagePath);
+                        await addToQueue(imagePath);
                       }}
                     >
                       Queue
@@ -334,7 +334,7 @@ export const CompareTab: React.FC = () => {
 
                   <div className="flex flex-wrap gap-1">
                     <button
-                      className="px-2 py-1 bg-yellow-600 hover:bg-yellow-700 rounded text-xs"
+                      className="px-2 py-1 bg-green-600 hover:bg-green-700 rounded text-xs"
                       onClick={() => markStatus(imagePath, 'wow')}
                     >
                       Wow
@@ -344,30 +344,6 @@ export const CompareTab: React.FC = () => {
                       onClick={() => markStatus(imagePath, 'face-fix')}
                     >
                       Fix
-                    </button>
-                    <button
-                      className="px-2 py-1 bg-blue-600 hover:bg-blue-700 rounded text-xs"
-                      onClick={() => markStatus(imagePath, 'almost')}
-                    >
-                      Almost
-                    </button>
-                    <button
-                      className="px-2 py-1 bg-red-500 hover:bg-red-600 rounded text-xs"
-                      onClick={() => markStatus(imagePath, 'deformed')}
-                    >
-                      Deformed
-                    </button>
-                    <button
-                      className="px-2 py-1 bg-pink-600 hover:bg-pink-700 rounded text-xs"
-                      onClick={() => markStatus(imagePath, 'artifact')}
-                    >
-                      Artifacts
-                    </button>
-                    <button
-                      className="px-2 py-1 bg-red-600 hover:bg-red-700 rounded text-xs"
-                      onClick={() => markStatus(imagePath, 'bad')}
-                    >
-                      Bad
                     </button>
                     <button
                       className="px-2 py-1 bg-gray-800 hover:bg-gray-900 rounded border border-gray-600 text-xs"

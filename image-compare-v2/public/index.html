@@ -1,0 +1,417 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>Image Compare</title>
+    <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+    <div class="container">
+        <div class="tabs">
+            <button class="tab-button active" onclick="showTab('compare')">Compare</button>
+            <button class="tab-button" onclick="showTab('results')">Results</button>
+            <button class="tab-button" onclick="showTab('explorer')">Explorer</button>
+            <button class="tab-button" onclick="showTab('generate')">Generate <span id="queue-count" class="queue-badge">0</span></button>
+            <button class="tab-button" onclick="showTab('settings')">Settings</button>
+        </div>
+
+        <div id="compare-tab" class="tab-content active">
+            <div class="stats-bar">
+                <span>Total comparisons: <span id="total-comparisons">0</span></span>
+                <button class="control-button skip" onclick="skipBoth()">Skip Both</button>
+                <button class="control-button choose-both" onclick="chooseBoth()">Choose Both</button>
+                <span>Images remaining: <span id="images-remaining">0</span></span>
+            </div>
+            <div class="comparison-container">
+                <div class="image-wrapper">
+                    <img id="image1" class="compare-image" alt="Image 1">
+                    <div class="image-actions">
+                        <a href="#" class="wow-link" onclick="markWow(1); return false;">Wow</a>
+                        <a href="#" class="reload-link" onclick="reloadImage(1); return false;">↻</a>
+                        <a href="#" class="mark-link" onclick="toggleMarkMenu(1); return false;">Mark ▼</a>
+                        <div id="mark-menu-1" class="mark-menu">
+                            <a href="#" onclick="markAs(1, 'face-fix'); return false;">Face Fix</a>
+                            <a href="#" onclick="markAs(1, 'deformed'); return false;">Deformed</a>
+                            <a href="#" onclick="markAs(1, 'artifact'); return false;">Has Artifacts</a>
+                            <a href="#" onclick="markAs(1, 'almost'); return false;">Almost Perfect</a>
+                            <a href="#" onclick="markAs(1, 'bad'); return false;">Bad Image</a>
+                        </div>
+                    </div>
+                </div>
+                <div class="image-wrapper">
+                    <img id="image2" class="compare-image" alt="Image 2">
+                    <div class="image-actions">
+                        <a href="#" class="wow-link" onclick="markWow(2); return false;">Wow</a>
+                        <a href="#" class="reload-link" onclick="reloadImage(2); return false;">↻</a>
+                        <a href="#" class="mark-link" onclick="toggleMarkMenu(2); return false;">Mark ▼</a>
+                        <div id="mark-menu-2" class="mark-menu">
+                            <a href="#" onclick="markAs(2, 'face-fix'); return false;">Face Fix</a>
+                            <a href="#" onclick="markAs(2, 'deformed'); return false;">Deformed</a>
+                            <a href="#" onclick="markAs(2, 'artifact'); return false;">Has Artifacts</a>
+                            <a href="#" onclick="markAs(2, 'almost'); return false;">Almost Perfect</a>
+                            <a href="#" onclick="markAs(2, 'bad'); return false;">Bad Image</a>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <div id="results-tab" class="tab-content">
+            <div class="results-header">
+                <h2>Results</h2>
+                <div class="export-buttons">
+                    <button class="export-button" onclick="exportResults()">Export Best</button>
+                    <button class="export-button wow" onclick="exportByStatus('wow')">Export Wow</button>
+                    <button class="export-button fix" onclick="exportByStatus('face-fix')">Export Face Fix</button>
+                    <button class="export-button bad" onclick="exportByStatus('bad')">Export Bad</button>
+                </div>
+            </div>
+            <div class="filter-bar">
+                <span>Filter:</span>
+                <button class="filter-button active" onclick="filterResults('all')">All</button>
+                <button class="filter-button" onclick="filterResults('wow')">Wow</button>
+                <button class="filter-button" onclick="filterResults('face-fix')">Face Fix</button>
+                <button class="filter-button" onclick="filterResults('deformed')">Deformed</button>
+                <button class="filter-button" onclick="filterResults('artifact')">Artifacts</button>
+                <button class="filter-button" onclick="filterResults('almost')">Almost Perfect</button>
+                <button class="filter-button" onclick="filterResults('bad')">Bad</button>
+                <button class="filter-button" onclick="filterResults('unmarked')">Unmarked</button>
+            </div>
+            <div class="results-stats">
+                <span>Showing: <span id="showing-count">0</span></span>
+                <span>Total: <span id="total-images">0</span></span>
+                <span>Wow: <span id="wow-count">0</span></span>
+                <span>Needs Fix: <span id="fix-count">0</span></span>
+            </div>
+            <div id="results-grid" class="results-grid"></div>
+            <div class="pagination">
+                <button onclick="previousPage()" id="prev-page">← Previous</button>
+                <span>Page <span id="current-page">1</span> of <span id="total-pages">1</span></span>
+                <button onclick="nextPage()" id="next-page">Next →</button>
+            </div>
+        </div>
+
+        <div id="explorer-tab" class="tab-content">
+            <div class="explorer-container">
+                <div class="explorer-fixed-header">
+                    <div class="directory-tree">
+                        <button class="dir-toggle" onclick="toggleDirectory()">
+                            <span class="dir-toggle-icon">▼</span> Directories
+                        </button>
+                        <div class="directory-content collapsible">
+                            <h3 class="desktop-only">Directories</h3>
+                            <div id="directory-list"></div>
+                        </div>
+                    </div>
+                    <div class="explorer-filters-container">
+                        <div class="filter-toggle-wrapper">
+                            <button class="filter-toggle" onclick="toggleFilters()">
+                                <span class="filter-toggle-icon">▼</span> Filters
+                            </button>
+                            <button class="view-toggle" onclick="toggleExplorerView()">
+                                <span id="view-toggle-icon">⊞</span> <span id="view-toggle-text">Grid</span>
+                            </button>
+                        </div>
+                        <div class="explorer-filters collapsible">
+                            <input type="text" id="explorer-search" placeholder="Search filenames..." onkeyup="debounceFilter()">
+                            <select id="explorer-tag-filter" onchange="filterExplorerImages()">
+                                <option value="">All tags</option>
+                            </select>
+                            <select id="explorer-status-filter" onchange="filterExplorerImages()">
+                                <option value="">All statuses</option>
+                                <option value="wow">Wow</option>
+                                <option value="face-fix">Face Fix</option>
+                                <option value="deformed">Deformed</option>
+                                <option value="artifact">Has Artifacts</option>
+                                <option value="almost">Almost Perfect</option>
+                                <option value="bad">Bad</option>
+                                <option value="none">No status</option>
+                            </select>
+                            <select id="explorer-sort" onchange="filterExplorerImages()">
+                                <option value="date-desc">Sort by Date (Newest First)</option>
+                                <option value="date-asc">Sort by Date (Oldest First)</option>
+                                <option value="name">Sort by Name</option>
+                                <option value="score-desc">Sort by Score (High to Low)</option>
+                                <option value="score-asc">Sort by Score (Low to High)</option>
+                            </select>
+                            <label class="hide-status-checkbox">
+                                <input type="checkbox" id="hide-bad" checked onchange="filterExplorerImages()"> Hide Bad
+                            </label>
+                            <button class="toggle-select-mode" onclick="toggleSelectMode()">Select Mode</button>
+                            <div class="date-range-filter">
+                                <label>Date Range:</label>
+                                <input type="date" id="date-from">
+                                <span>to</span>
+                                <input type="date" id="date-to">
+                                <button onclick="searchByDateRange()" class="date-search-btn">Search</button>
+                                <button onclick="clearDateRange()">Clear</button>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+                <div class="explorer-content">
+                    <div class="explorer-header">
+                        <h3 id="current-dir-name">Select a directory</h3>
+                        <div class="explorer-stats">
+                            <span id="dir-image-count">0 images</span>
+                        </div>
+                    </div>
+                    <div class="explorer-bulk-actions" id="bulk-actions" style="display: none;">
+                        <button onclick="selectAllImages()">Select All</button>
+                        <button onclick="deselectAllImages()">Deselect All</button>
+                        <span id="selection-count">0 selected</span>
+                        <div class="bulk-action-buttons">
+                            <button onclick="bulkMarkStatus('bad')">Mark Bad</button>
+                            <button onclick="bulkMarkStatus('face-fix')">Face Fix</button>
+                            <button onclick="bulkMarkStatus('deformed')">Deformed</button>
+                            <button onclick="bulkMarkStatus('artifact')">Artifacts</button>
+                            <button onclick="bulkMarkStatus('almost')">Almost Perfect</button>
+                            <button onclick="bulkAdjustScore(1)">Score +1</button>
+                            <button onclick="bulkAdjustScore(5)">Score +5</button>
+                            <button onclick="bulkAdjustScore(-1)">Score -1</button>
+                            <button onclick="bulkAdjustScore(100)">Wow (+100)</button>
+                            <button class="queue-btn" onclick="addSelectedToQueue()">Add to Queue</button>
+                        </div>
+                    </div>
+                    <div id="explorer-grid" class="explorer-grid"></div>
+                </div>
+            </div>
+        </div>
+
+        <div id="generate-tab" class="tab-content">
+            <div class="unified-generate-container">
+                <!-- Top section with queue status -->
+                <div class="generate-header">
+                    <div class="queue-status">
+                        <h2>AI Generation</h2>
+                        <div class="queue-info">
+                            <span class="queue-count-display">Queue: <span id="queue-items-count">0</span> items</span>
+                            <span class="api-status">API: <span id="api-queue-status">Ready</span></span>
+                            <span class="api-queue-display">API Queue: <span id="api-queue-count">0</span> pending</span>
+                        </div>
+                    </div>
+                    <div class="queue-controls">
+                        <button onclick="processQueue()" class="process-queue-btn">Process Queue</button>
+                        <button onclick="clearQueue()" class="clear-queue-btn">Clear Queue</button>
+                    </div>
+                </div>
+
+                <!-- Main content area -->
+                <div class="generate-layout">
+                    <!-- Left sidebar with current generation settings -->
+                    <div class="generate-form-panel">
+                        <!-- Reference Image Section -->
+                        <div class="form-section">
+                            <h3>Reference Image (Optional)</h3>
+                            <div id="reference-image-preview" class="reference-image-preview">
+                                <p>No reference image selected</p>
+                            </div>
+                            <div class="reference-controls">
+                                <button onclick="clearReferenceImage()" class="clear-reference-btn">Clear Reference</button>
+                            </div>
+                            <small>Reference image provides base settings for all generations</small>
+                        </div>
+                        
+                        <div class="form-section">
+                            <h3>Prompt</h3>
+                            <textarea id="generate-prompt" rows="3" placeholder="Your prompt here..."></textarea>
+                            <div class="prompt-tools">
+                                <button onclick="appendSelectedPrompt()">Append from Selected</button>
+                                <button onclick="copySelectedPrompt()">Copy Selected</button>
+                            </div>
+                        </div>
+                        
+                        <div class="form-section">
+                            <h3>Negative Prompt</h3>
+                            <textarea id="generate-negative" rows="2" placeholder="Negative prompt..."></textarea>
+                        </div>
+                        
+                        <div class="form-section">
+                            <h3>LoRAs</h3>
+                            <textarea id="generate-loras" rows="2" placeholder="Add LoRAs..."><lora:cs-000002:0.7> cs woman, <lora:csn:0.6> csn nude</textarea>
+                        </div>
+                        
+                        <div class="form-section collapsible">
+                            <h3 onclick="toggleSection(this)">⯈ Generation Settings</h3>
+                            <div class="section-content">
+                                <div class="settings-grid compact">
+                                    <div class="setting-group">
+                                        <label>Model:</label>
+                                        <select id="sd-model"></select>
+                                    </div>
+                                    <div class="setting-group">
+                                        <label>Sampler:</label>
+                                        <select id="sampler">
+                                            <option value="Euler a">Euler a</option>
+                                            <option value="DPM++ 2M Karras">DPM++ 2M Karras</option>
+                                            <option value="DPM++ SDE Karras">DPM++ SDE Karras</option>
+                                            <option value="DDIM">DDIM</option>
+                                        </select>
+                                    </div>
+                                    <div class="setting-group">
+                                        <label>Steps:</label>
+                                        <input type="number" id="steps" value="20" min="1" max="150">
+                                    </div>
+                                    <div class="setting-group">
+                                        <label>CFG:</label>
+                                        <input type="number" id="cfg-scale" value="7" min="1" max="30" step="0.5">
+                                    </div>
+                                    <div class="setting-group">
+                                        <label>Width:</label>
+                                        <input type="number" id="width" value="512" min="64" max="2048" step="64">
+                                    </div>
+                                    <div class="setting-group">
+                                        <label>Height:</label>
+                                        <input type="number" id="height" value="512" min="64" max="2048" step="64">
+                                    </div>
+                                    <div class="setting-group">
+                                        <label>Seed:</label>
+                                        <input type="number" id="seed" value="-1">
+                                    </div>
+                                    <div class="setting-group">
+                                        <label>Batch:</label>
+                                        <input type="number" id="batch-size" value="1" min="1" max="8">
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                        
+                        <div class="form-section collapsible">
+                            <h3 onclick="toggleSection(this)">⯈ ADetailer</h3>
+                            <div class="section-content">
+                                <label>
+                                    <input type="checkbox" id="adetailer-enabled"> Enable ADetailer
+                                </label>
+                                <div id="adetailer-options" style="display: none;">
+                                    <select id="adetailer-model">
+                                        <option value="face_yolov8n.pt">Face</option>
+                                        <option value="hand_yolov8n.pt">Hand</option>
+                                        <option value="person_yolov8n-seg.pt">Person</option>
+                                    </select>
+                                    <input type="number" id="adetailer-confidence" value="0.3" min="0" max="1" step="0.1">
+                                    <textarea id="adetailer-prompt" rows="2" placeholder="ADetailer prompt"><lora:cs-000002:0.7> cs woman, <lora:csn:0.6> csn nude</textarea>
+                                    <textarea id="adetailer-negative" rows="2" placeholder="ADetailer negative"></textarea>
+                                </div>
+                            </div>
+                        </div>
+                        
+                        <div class="form-section">
+                            <div class="generation-mode">
+                                <label>
+                                    <input type="radio" name="gen-mode" value="txt2img" checked onchange="handleGenerationModeChange()"> txt2img
+                                </label>
+                                <label>
+                                    <input type="radio" name="gen-mode" value="img2img" onchange="handleGenerationModeChange()"> img2img
+                                </label>
+                            </div>
+                            <div id="img2img-options" style="display: none;">
+                                <label>Denoising: <span id="denoising-value">0.75</span></label>
+                                <input type="range" id="denoising-strength" min="0" max="1" step="0.01" value="0.75" oninput="document.getElementById('denoising-value').textContent = this.value">
+                            </div>
+                        </div>
+
+                        <!-- Selected image preview -->
+                        <div class="form-section">
+                            <h3>Selected Image</h3>
+                            <div id="selected-image-preview" class="selected-image-preview compact">
+                                <p>No image selected</p>
+                            </div>
+                            <button class="select-image-btn" onclick="showTab('explorer')">Select Image</button>
+                            <div id="generation-params" class="generation-params compact"></div>
+                        </div>
+                    </div>
+
+                    <!-- Right side with queue and recent generations -->
+                    <div class="generate-queue-panel">
+                        <!-- Queue section -->
+                        <div class="queue-section">
+                            <h3>Generation Queue</h3>
+                            <div class="queue-items" id="queue-grid">
+                                <p class="empty-message">No items in queue</p>
+                            </div>
+                        </div>
+
+                        <!-- Recent generations -->
+                        <div class="recent-section">
+                            <div class="section-header">
+                                <h3>Recent Generations (Last 20)</h3>
+                                <div class="view-controls">
+                                    <button class="view-toggle" onclick="toggleRecentView()" title="Toggle view">
+                                        <span id="recent-view-icon">⊞</span>
+                                    </button>
+                                </div>
+                            </div>
+                            <div class="recent-grid" id="recent-generations">
+                                <p class="empty-message">No recent generations</p>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Status display -->
+                <div id="generation-status" class="generation-status"></div>
+                
+                <!-- Queue Processing Progress -->
+                <div id="queue-progress-section" class="queue-progress-section" style="display: none;">
+                    <h3>Processing Queue</h3>
+                    <div id="queue-progress-text">Processing 0 of 0</div>
+                    <div class="queue-progress-bar">
+                        <div id="queue-progress-fill" class="queue-progress-fill"></div>
+                    </div>
+                    <div id="queue-current-item">Current: None</div>
+                    <button onclick="cancelQueueProcessing()" class="cancel-queue-btn">Cancel Processing</button>
+                </div>
+                
+                <!-- Floating action button -->
+                <button class="fab-generate" onclick="handleFabClick()" title="Generate or Add to Queue">
+                    <span class="fab-icon">🎨</span>
+                </button>
+            </div>
+        </div>
+
+        <div id="settings-tab" class="tab-content">
+            <div class="settings-container">
+                <h2>Settings</h2>
+                <div class="setting-item">
+                    <label for="source-path">Source Directory:</label>
+                    <input type="text" id="source-path" value="/media/ai/Lexar/Other/Gen/incoming/output">
+                    <button onclick="updateSourcePath()">Update</button>
+                    <div style="margin-top: 10px;">
+                        <label for="recent-dirs" style="color: #999; font-size: 12px;">Recent directories:</label>
+                        <select id="recent-dirs" onchange="selectRecentDir()" style="width: 100%; padding: 5px; background: #333; color: #fff; border: 1px solid #555;">
+                            <option value="">-- Select recent directory --</option>
+                        </select>
+                    </div>
+                    <div id="scores-info" style="color: #666; font-size: 12px; margin-top: 5px;"></div>
+                </div>
+                <div class="setting-item">
+                    <label for="export-path">Export Directory:</label>
+                    <input type="text" id="export-path" value="/media/ai/Lexar/Other/Gen/best/sorted_results">
+                    <button onclick="updateExportPath()">Update</button>
+                </div>
+                <div class="setting-item">
+                    <button onclick="resetScores()">Reset All Scores</button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <div id="lightbox" class="lightbox">
+        <img id="lightbox-image" src="" alt="Full size image">
+        <div class="lightbox-controls">
+            <button class="lightbox-nav lightbox-prev" onclick="navigateLightbox(-1)">‹</button>
+            <button class="lightbox-nav lightbox-next" onclick="navigateLightbox(1)">›</button>
+            <button class="lightbox-close" onclick="closeLightbox()">×</button>
+            <button class="lightbox-fullscreen" onclick="toggleTrueFullscreen()">⛶</button>
+            <div class="lightbox-score-controls">
+                <button class="score-adjust" onmousedown="startAdjustScore(-1)" onmouseup="stopAdjustScore()" onmouseleave="stopAdjustScore()" ontouchstart="startAdjustScore(-1)" ontouchend="stopAdjustScore()">▼</button>
+                <span id="lightbox-score">0</span>
+                <button class="score-adjust" onmousedown="startAdjustScore(1)" onmouseup="stopAdjustScore()" onmouseleave="stopAdjustScore()" ontouchstart="startAdjustScore(1)" ontouchend="stopAdjustScore()">▲</button>
+            </div>
+        </div>
+    </div>
+
+    <script src="script.js"></script>
+</body>
+</html>

@@ -53,3 +53,40 @@ body {
   max-width: 100%;
   overflow-x: hidden;
 }
+
+/* Mobile-friendly touch settings */
+html {
+  -webkit-text-size-adjust: 100%;
+  touch-action: manipulation;
+}
+
+/* Improve tap highlighting on mobile */
+button, a, [role="button"] {
+  -webkit-tap-highlight-color: transparent;
+}
+
+/* Viewport height fix for mobile browsers */
+@supports (height: 100dvh) {
+  html, body, #root {
+    height: 100dvh;
+  }
+}
+
+/* Responsive text sizes */
+@media (max-width: 640px) {
+  body {
+    font-size: 16px; /* Prevents zoom on iOS input focus */
+  }
+
+  p {
+    font-size: 14px;
+  }
+}
+
+/* Improve button touch targets on mobile */
+@media (max-width: 640px) {
+  button {
+    min-height: 44px;
+    min-width: 44px;
+  }
+}

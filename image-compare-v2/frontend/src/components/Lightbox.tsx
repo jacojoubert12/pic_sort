@@ -22,6 +22,7 @@ export const Lightbox: React.FC<LightboxProps> = ({ images, initialIndex, onClos
   const dragStartRef = useRef({ x: 0, y: 0, imgX: 0, imgY: 0 });
   const voteIntervalRef = useRef<ReturnType<typeof setInterval> | null>(null);
   const voteTimeoutRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const touchStartRef = useRef({ x: 0, y: 0 });
 
   const { addToQueue, setReferenceImage } = useStore();
 
@@ -192,6 +193,39 @@ export const Lightbox: React.FC<LightboxProps> = ({ images, initialIndex, onClos
     setIsDragging(false);
   };
 
+  // Touch handlers for swipe detection
+  const handleTouchStart = (e: React.TouchEvent) => {
+    if (e.touches.length !== 1) return;
+
+    touchStartRef.current = {
+      x: e.touches[0].clientX,
+      y: e.touches[0].clientY,
+    };
+  };
+
+  const handleTouchEnd = (e: React.TouchEvent) => {
+    if (e.changedTouches.length !== 1) return;
+
+    const touchEnd = {
+      x: e.changedTouches[0].clientX,
+      y: e.changedTouches[0].clientY,
+    };
+
+    const deltaX = touchEnd.x - touchStartRef.current.x;
+    const deltaY = touchEnd.y - touchStartRef.current.y;
+
+    // Only consider it a swipe if the movement is primarily horizontal
+    if (Math.abs(deltaX) > Math.abs(deltaY) && Math.abs(deltaX) > 50) {
+      // Swipe left (deltaX < 0) -> next image
+      if (deltaX < 0) {
+        navigate(1);
+      } else {
+        // Swipe right (deltaX > 0) -> previous image
+        navigate(-1);
+      }
+    }
+  };
+
   const toggleFullscreen = () => {
     if (!isFullscreen) {
       if (containerRef.current?.requestFullscreen) {
@@ -224,20 +258,21 @@ export const Lightbox: React.FC<LightboxProps> = ({ images, initialIndex, onClos
     >
       {/* Header */}
       {!isFullscreen && (
-        <div className="absolute top-0 left-0 right-0 bg-gradient-to-b from-black via-black/50 to-transparent p-4 z-10">
-          <div className="flex justify-between items-center">
-            <div className="text-white">
-              <p className="text-lg font-medium">
+        <div className="absolute top-0 left-0 right-0 bg-gradient-to-b from-black via-black/50 to-transparent p-2 sm:p-4 z-10">
+          <div className="flex justify-between items-center gap-2">
+            <div className="text-white min-w-0">
+              <p className="text-base sm:text-lg font-medium">
                 {currentIndex + 1} / {images.length}
               </p>
-              <p className="text-sm text-gray-300">{currentImage?.name}</p>
+              <p className="text-xs sm:text-sm text-gray-300 truncate">{currentImage?.name}</p>
             </div>
 
             <button
-              className="text-white text-2xl hover:bg-white/20 rounded-full w-10 h-10 flex items-center justify-center"
+              className="text-white hover:bg-white/20 rounded-full w-10 h-10 flex items-center justify-center flex-shrink-0 transition-colors"
               onClick={() => onClose(scoreChanged)}
+              title="Close (ESC)"
             >
-              <X className="w-6 h-6" />
+              <X className="w-5 h-5 sm:w-6 sm:h-6" />
             </button>
           </div>
         </div>
@@ -251,6 +286,8 @@ export const Lightbox: React.FC<LightboxProps> = ({ images, initialIndex, onClos
         onMouseMove={handleDragMove}
         onMouseUp={handleDragEnd}
         onMouseLeave={handleDragEnd}
+        onTouchStart={handleTouchStart}
+        onTouchEnd={handleTouchEnd}
       >
         <img
           src={`/images/${encodeURIComponent(currentImage.path)}`}
@@ -275,77 +312,86 @@ export const Lightbox: React.FC<LightboxProps> = ({ images, initialIndex, onClos
       {/* Navigation Arrows */}
       {!isFullscreen && currentIndex > 0 && (
         <button
-          className="absolute left-4 top-1/2 -translate-y-1/2 text-white text-4xl hover:bg-white/20 rounded-full w-12 h-12 flex items-center justify-center"
+          className="absolute left-2 sm:left-4 top-1/2 -translate-y-1/2 text-white hover:bg-white/20 rounded-full w-14 h-14 sm:w-12 sm:h-12 flex items-center justify-center transition-colors"
           onClick={() => navigate(-1)}
+          title="Previous image"
         >
-          <ChevronLeft className="w-8 h-8" />
+          <ChevronLeft className="w-8 h-8 sm:w-6 sm:h-6" />
         </button>
       )}
       {!isFullscreen && currentIndex < images.length - 1 && (
         <button
-          className="absolute right-4 top-1/2 -translate-y-1/2 text-white text-4xl hover:bg-white/20 rounded-full w-12 h-12 flex items-center justify-center"
+          className="absolute right-2 sm:right-4 top-1/2 -translate-y-1/2 text-white hover:bg-white/20 rounded-full w-14 h-14 sm:w-12 sm:h-12 flex items-center justify-center transition-colors"
           onClick={() => navigate(1)}
+          title="Next image"
         >
-          <ChevronRight className="w-8 h-8" />
+          <ChevronRight className="w-8 h-8 sm:w-6 sm:h-6" />
         </button>
       )}
 
       {/* Actions Bar */}
       {!isFullscreen ? (
-        <div className="absolute bottom-0 left-0 right-0 bg-gradient-to-t from-black via-black/50 to-transparent p-4">
-          <div className="flex justify-center items-center gap-4">
+        <div className="absolute bottom-0 left-0 right-0 bg-gradient-to-t from-black via-black/50 to-transparent p-2 sm:p-4">
+          <div className="flex justify-center items-center gap-2 sm:gap-4 flex-wrap">
             {/* Vote buttons and score */}
             <button
-              className="text-white hover:bg-white/20 rounded-full w-10 h-10 flex items-center justify-center text-2xl"
+              className="text-white hover:bg-white/20 rounded-full w-12 h-12 sm:w-10 sm:h-10 flex items-center justify-center text-lg sm:text-2xl transition-colors touch-action-manipulation"
               onMouseDown={() => startVoting(-1)}
               onMouseUp={stopVoting}
               onMouseLeave={stopVoting}
+              onTouchStart={(e) => { e.preventDefault(); startVoting(-1); }}
+              onTouchEnd={stopVoting}
               title="Vote down (hold to repeat)"
             >
               ▼
             </button>
-            <span className="text-white text-xl font-bold min-w-[60px] text-center">
+            <span className="text-white text-lg sm:text-xl font-bold min-w-[50px] sm:min-w-[60px] text-center">
               {currentScore}
             </span>
             <button
-              className="text-white hover:bg-white/20 rounded-full w-10 h-10 flex items-center justify-center text-2xl"
+              className="text-white hover:bg-white/20 rounded-full w-12 h-12 sm:w-10 sm:h-10 flex items-center justify-center text-lg sm:text-2xl transition-colors touch-action-manipulation"
               onMouseDown={() => startVoting(1)}
               onMouseUp={stopVoting}
               onMouseLeave={stopVoting}
+              onTouchStart={(e) => { e.preventDefault(); startVoting(1); }}
+              onTouchEnd={stopVoting}
               title="Vote up (hold to repeat)"
             >
               ▲
             </button>
 
-            <div className="w-px h-8 bg-gray-600 mx-2" />
+            <div className="w-px h-6 sm:h-8 bg-gray-600 mx-1 sm:mx-2" />
 
             {/* Action buttons */}
             <button
-              className="text-white hover:bg-white/20 rounded-full w-10 h-10 flex items-center justify-center"
+              className="text-white hover:bg-white/20 rounded-full w-12 h-12 sm:w-10 sm:h-10 flex items-center justify-center transition-colors"
               onClick={async () => await addToQueue(currentImage.path)}
               title="Add to Queue (Q)"
             >
-              <FileImage className="w-5 h-5" />
+              <FileImage className="w-6 h-6 sm:w-5 sm:h-5" />
             </button>
             <button
-              className="text-white hover:bg-white/20 rounded-full w-10 h-10 flex items-center justify-center"
+              className="text-white hover:bg-white/20 rounded-full w-12 h-12 sm:w-10 sm:h-10 flex items-center justify-center transition-colors"
               onClick={() => setReferenceImage(currentImage.path)}
               title="Use as Reference (F)"
             >
-              <Pin className="w-5 h-5" />
+              <Pin className="w-6 h-6 sm:w-5 sm:h-5" />
             </button>
             <button
-              className="text-white hover:bg-white/20 rounded-full w-10 h-10 flex items-center justify-center"
+              className="text-white hover:bg-white/20 rounded-full w-12 h-12 sm:w-10 sm:h-10 flex items-center justify-center transition-colors"
               onClick={toggleFullscreen}
               title="Fullscreen"
             >
-              <Maximize2 className="w-5 h-5" />
+              <Maximize2 className="w-6 h-6 sm:w-5 sm:h-5" />
             </button>
           </div>
 
           {/* Instructions */}
-          <div className="mt-2 text-center text-xs text-gray-500">
+          <div className="mt-2 text-center text-xs text-gray-500 hidden sm:block">
             Double click to zoom • Drag to pan • Mouse wheel to zoom • Arrow keys to navigate • ESC to close
+          </div>
+          <div className="mt-2 text-center text-xs text-gray-500 sm:hidden">
+            Swipe to navigate • Double tap to zoom • Hold votes to repeat
           </div>
         </div>
       ) : (

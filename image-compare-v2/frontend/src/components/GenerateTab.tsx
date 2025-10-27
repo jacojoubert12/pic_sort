@@ -614,8 +614,9 @@ export const GenerateTab: React.FC = () => {
   const [availableModels, setAvailableModels] = useState<any[]>([]);
   const [availableSamplers, setAvailableSamplers] = useState<any[]>([]);
   const [customLoraText, setCustomLoraText] = useState('');
-  const [loraDefault1, setLoraDefault1] = useState('<lora:cs-000002:0.7>');
-  const [loraDefault2, setLoraDefault2] = useState('<lora:csn:0.6>');
+  const [loraDefault1, setLoraDefault1] = useState('<lora:cs[^>]*>');
+  const [loraDefault2, setLoraDefault2] = useState('<lora:csn[^>]*>');
+  const [loraCollapsed, setLoraCollapsed] = useState(true);
   const fileInputRef = useRef<HTMLInputElement>(null);
   const processingRef = useRef(false);
 
@@ -626,23 +627,35 @@ export const GenerateTab: React.FC = () => {
     })
   );
 
-  // Function to replace LoRA patterns in a prompt
-  const replaceLoraPatterns = (prompt: string): string => {
-    if (!customLoraText) return prompt;
-
-    let result = prompt;
-    // Replace <lora:cs*> patterns (matches <lora:cs... up to the next >)
-    result = result.replace(/<lora:cs[^>]*>/g, customLoraText);
-    // Replace <lora:csn*> patterns (matches <lora:csn... up to the next >)
-    result = result.replace(/<lora:csn[^>]*>/g, '');
-
-    return result;
+  // Function to replace specific LoRA pattern 1
+  const applyLora1ToAll = () => {
+    const updated = enhancedQueue.map(item => {
+      let newPrompt = item.finalParams.prompt;
+      try {
+        const pattern = new RegExp(loraDefault1, 'g');
+        newPrompt = newPrompt.replace(pattern, customLoraText);
+      } catch (e) {
+        console.error('Invalid regex pattern for LoRA 1:', e);
+      }
+      const newFinalParams = { ...item.finalParams, prompt: newPrompt };
+      return {
+        ...item,
+        finalParams: newFinalParams
+      };
+    });
+    setEnhancedQueue(updated);
   };
 
-  // Function to apply LoRA replacement to all queue items
-  const applyLoraReplacementToAll = () => {
+  // Function to replace specific LoRA pattern 2
+  const applyLora2ToAll = () => {
     const updated = enhancedQueue.map(item => {
-      const newPrompt = replaceLoraPatterns(item.finalParams.prompt);
+      let newPrompt = item.finalParams.prompt;
+      try {
+        const pattern = new RegExp(loraDefault2, 'g');
+        newPrompt = newPrompt.replace(pattern, '');
+      } catch (e) {
+        console.error('Invalid regex pattern for LoRA 2:', e);
+      }
       const newFinalParams = { ...item.finalParams, prompt: newPrompt };
       return {
         ...item,
@@ -1106,58 +1119,74 @@ export const GenerateTab: React.FC = () => {
         </div>
       </div>
 
-      {/* Custom LoRA Management */}
-      <div className="bg-dark-surface p-4 rounded-lg mb-4">
-        <h3 className="text-lg font-bold mb-4">LoRA Management</h3>
-
-        {/* Default LoRA Values */}
-        <div className="grid grid-cols-2 gap-4 mb-4">
-          <div>
-            <label className="block text-sm font-medium mb-2">Default LoRA 1</label>
-            <input
-              type="text"
-              className="w-full px-3 py-2 bg-dark-bg border border-gray-600 rounded focus:border-blue-500"
-              value={loraDefault1}
-              onChange={(e) => setLoraDefault1(e.target.value)}
-              placeholder="e.g., <lora:cs-000002:0.7>"
-            />
-          </div>
-          <div>
-            <label className="block text-sm font-medium mb-2">Default LoRA 2</label>
-            <input
-              type="text"
-              className="w-full px-3 py-2 bg-dark-bg border border-gray-600 rounded focus:border-blue-500"
-              value={loraDefault2}
-              onChange={(e) => setLoraDefault2(e.target.value)}
-              placeholder="e.g., <lora:csn:0.6>"
-            />
-          </div>
-        </div>
-
-        {/* Custom LoRA Text Input */}
-        <div className="mb-4">
-          <label className="block text-sm font-medium mb-2">Custom LoRA Text (applies to all queue items)</label>
-          <textarea
-            className="w-full px-3 py-2 bg-dark-bg border border-gray-600 rounded focus:border-blue-500"
-            rows={3}
-            value={customLoraText}
-            onChange={(e) => setCustomLoraText(e.target.value)}
-            placeholder="Enter custom LoRA tags. Will replace default patterns in all queue items when you click 'Apply to All'"
-          />
-          <div className="text-xs text-gray-400 mt-2">
-            <p>This will replace any <code>&lt;lora:cs*&gt;</code> patterns with your custom text.</p>
-            <p>Any <code>&lt;lora:csn*&gt;</code> patterns will be removed.</p>
-          </div>
-        </div>
-
-        {/* Apply Button */}
+      {/* Custom LoRA Management - Collapsible */}
+      <div className="bg-dark-surface rounded-lg mb-4">
+        {/* Header - Always Visible */}
         <button
-          className="w-full px-4 py-2 bg-blue-600 hover:bg-blue-700 rounded font-medium transition-colors disabled:bg-gray-600 disabled:cursor-not-allowed"
-          onClick={applyLoraReplacementToAll}
-          disabled={enhancedQueue.length === 0 || !customLoraText.trim()}
+          onClick={() => setLoraCollapsed(!loraCollapsed)}
+          className="w-full px-4 py-2 flex items-center justify-between hover:bg-dark-bg/50 transition-colors rounded-lg"
         >
-          Apply Custom LoRA to All Queue Items
+          <span className="text-sm font-bold">LoRA Management</span>
+          <span className="text-xs">{loraCollapsed ? '▶' : '▼'}</span>
         </button>
+
+        {/* Expanded Content */}
+        {!loraCollapsed && (
+          <div className="px-4 pb-4 border-t border-gray-700 pt-3 space-y-3">
+            {/* Custom LoRA Text Input */}
+            <div>
+              <label className="block text-xs font-medium mb-1">Custom LoRA Text</label>
+              <input
+                type="text"
+                className="w-full px-2 py-1 text-sm bg-dark-bg border border-gray-600 rounded focus:border-blue-500"
+                value={customLoraText}
+                onChange={(e) => setCustomLoraText(e.target.value)}
+                placeholder="Enter custom LoRA tag"
+              />
+            </div>
+
+            {/* Patterns and Buttons in a single line */}
+            <div className="flex items-center gap-2 text-xs">
+              <div className="flex-1 flex items-center gap-1">
+                <input
+                  type="text"
+                  className="flex-1 px-2 py-1 bg-dark-bg border border-gray-600 rounded focus:border-blue-500 font-mono text-xs"
+                  value={loraDefault1}
+                  onChange={(e) => setLoraDefault1(e.target.value)}
+                  placeholder="Pattern 1"
+                />
+                <button
+                  className="px-2 py-1 bg-blue-600 hover:bg-blue-700 rounded text-xs transition-colors disabled:bg-gray-600 disabled:cursor-not-allowed whitespace-nowrap"
+                  onClick={applyLora1ToAll}
+                  disabled={enhancedQueue.length === 0 || !customLoraText.trim()}
+                >
+                  Apply 1
+                </button>
+              </div>
+
+              <div className="flex-1 flex items-center gap-1">
+                <input
+                  type="text"
+                  className="flex-1 px-2 py-1 bg-dark-bg border border-gray-600 rounded focus:border-blue-500 font-mono text-xs"
+                  value={loraDefault2}
+                  onChange={(e) => setLoraDefault2(e.target.value)}
+                  placeholder="Pattern 2"
+                />
+                <button
+                  className="px-2 py-1 bg-orange-600 hover:bg-orange-700 rounded text-xs transition-colors disabled:bg-gray-600 disabled:cursor-not-allowed whitespace-nowrap"
+                  onClick={applyLora2ToAll}
+                  disabled={enhancedQueue.length === 0}
+                >
+                  Apply 2
+                </button>
+              </div>
+            </div>
+
+            <div className="text-xs text-gray-400">
+              Pattern 1 replaces matches with custom text • Pattern 2 removes matches
+            </div>
+          </div>
+        )}
       </div>
 
       {/* Queue Items */}

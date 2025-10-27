@@ -615,7 +615,7 @@ export const GenerateTab: React.FC = () => {
   const [availableSamplers, setAvailableSamplers] = useState<any[]>([]);
   const [customLoraText1, setCustomLoraText1] = useState('');
   const [customLoraText2, setCustomLoraText2] = useState('');
-  const [loraDefault1, setLoraDefault1] = useState('<lora:cs[^>]*>');
+  const [loraDefault1, setLoraDefault1] = useState('<lora:cs-[^>]*>');
   const [loraDefault2, setLoraDefault2] = useState('<lora:csn[^>]*>');
   const [loraCollapsed, setLoraCollapsed] = useState(true);
   const fileInputRef = useRef<HTMLInputElement>(null);
@@ -628,7 +628,7 @@ export const GenerateTab: React.FC = () => {
     })
   );
 
-  // Function to replace specific LoRA pattern 1
+  // Function to replace specific LoRA pattern 1 in main prompt
   const applyLora1ToAll = () => {
     const updated = enhancedQueue.map(item => {
       let newPrompt = item.finalParams.prompt;
@@ -647,7 +647,32 @@ export const GenerateTab: React.FC = () => {
     setEnhancedQueue(updated);
   };
 
-  // Function to replace specific LoRA pattern 2
+  // Function to replace specific LoRA pattern 1 in adetailer text
+  const applyLora1ToAdetail = () => {
+    const updated = enhancedQueue.map(item => {
+      let newAdetailPrompt = item.finalParams.adetailer_prompt || '';
+      let newAdetailNegative = item.finalParams.adetailer_negative_prompt || '';
+      try {
+        const pattern = new RegExp(loraDefault1, 'g');
+        newAdetailPrompt = newAdetailPrompt.replace(pattern, customLoraText1);
+        newAdetailNegative = newAdetailNegative.replace(pattern, customLoraText1);
+      } catch (e) {
+        console.error('Invalid regex pattern for LoRA 1:', e);
+      }
+      const newFinalParams = {
+        ...item.finalParams,
+        adetailer_prompt: newAdetailPrompt,
+        adetailer_negative_prompt: newAdetailNegative
+      };
+      return {
+        ...item,
+        finalParams: newFinalParams
+      };
+    });
+    setEnhancedQueue(updated);
+  };
+
+  // Function to replace specific LoRA pattern 2 in main prompt
   const applyLora2ToAll = () => {
     const updated = enhancedQueue.map(item => {
       let newPrompt = item.finalParams.prompt;
@@ -658,6 +683,31 @@ export const GenerateTab: React.FC = () => {
         console.error('Invalid regex pattern for LoRA 2:', e);
       }
       const newFinalParams = { ...item.finalParams, prompt: newPrompt };
+      return {
+        ...item,
+        finalParams: newFinalParams
+      };
+    });
+    setEnhancedQueue(updated);
+  };
+
+  // Function to replace specific LoRA pattern 2 in adetailer text
+  const applyLora2ToAdetail = () => {
+    const updated = enhancedQueue.map(item => {
+      let newAdetailPrompt = item.finalParams.adetailer_prompt || '';
+      let newAdetailNegative = item.finalParams.adetailer_negative_prompt || '';
+      try {
+        const pattern = new RegExp(loraDefault2, 'g');
+        newAdetailPrompt = newAdetailPrompt.replace(pattern, customLoraText2);
+        newAdetailNegative = newAdetailNegative.replace(pattern, customLoraText2);
+      } catch (e) {
+        console.error('Invalid regex pattern for LoRA 2:', e);
+      }
+      const newFinalParams = {
+        ...item.finalParams,
+        adetailer_prompt: newAdetailPrompt,
+        adetailer_negative_prompt: newAdetailNegative
+      };
       return {
         ...item,
         finalParams: newFinalParams
@@ -1134,18 +1184,8 @@ export const GenerateTab: React.FC = () => {
         {/* Expanded Content */}
         {!loraCollapsed && (
           <div className="px-4 pb-4 border-t border-gray-700 pt-3 space-y-2">
-            {/* Pattern 1: Custom LoRA Text Input and Pattern */}
+            {/* Pattern 1: Pattern input on left, Custom LoRA on right */}
             <div className="flex items-center gap-2 text-xs">
-              <div className="flex-1">
-                <label className="block text-xs font-medium mb-1">Custom LoRA 1</label>
-                <input
-                  type="text"
-                  className="w-full px-2 py-1 text-sm bg-dark-bg border border-gray-600 rounded focus:border-blue-500"
-                  value={customLoraText1}
-                  onChange={(e) => setCustomLoraText1(e.target.value)}
-                  placeholder="Enter replacement for pattern 1"
-                />
-              </div>
               <div className="flex-1 flex flex-col">
                 <label className="block text-xs font-medium mb-1">Pattern 1</label>
                 <div className="flex items-center gap-1">
@@ -1160,25 +1200,34 @@ export const GenerateTab: React.FC = () => {
                     className="px-2 py-1 bg-blue-600 hover:bg-blue-700 rounded text-xs transition-colors disabled:bg-gray-600 disabled:cursor-not-allowed whitespace-nowrap h-fit"
                     onClick={applyLora1ToAll}
                     disabled={enhancedQueue.length === 0 || !customLoraText1.trim()}
+                    title="Apply to main prompt"
                   >
-                    Apply
+                    Main
+                  </button>
+                  <button
+                    className="px-2 py-1 bg-cyan-600 hover:bg-cyan-700 rounded text-xs transition-colors disabled:bg-gray-600 disabled:cursor-not-allowed whitespace-nowrap h-fit"
+                    onClick={applyLora1ToAdetail}
+                    disabled={enhancedQueue.length === 0 || !customLoraText1.trim()}
+                    title="Apply to adetailer text"
+                  >
+                    ADetail
                   </button>
                 </div>
               </div>
-            </div>
-
-            {/* Pattern 2: Custom LoRA Text Input and Pattern */}
-            <div className="flex items-center gap-2 text-xs">
               <div className="flex-1">
-                <label className="block text-xs font-medium mb-1">Custom LoRA 2</label>
+                <label className="block text-xs font-medium mb-1">Custom LoRA 1</label>
                 <input
                   type="text"
                   className="w-full px-2 py-1 text-sm bg-dark-bg border border-gray-600 rounded focus:border-blue-500"
-                  value={customLoraText2}
-                  onChange={(e) => setCustomLoraText2(e.target.value)}
-                  placeholder="Enter replacement for pattern 2"
+                  value={customLoraText1}
+                  onChange={(e) => setCustomLoraText1(e.target.value)}
+                  placeholder="Enter replacement"
                 />
               </div>
+            </div>
+
+            {/* Pattern 2: Pattern input on left, Custom LoRA on right */}
+            <div className="flex items-center gap-2 text-xs">
               <div className="flex-1 flex flex-col">
                 <label className="block text-xs font-medium mb-1">Pattern 2</label>
                 <div className="flex items-center gap-1">
@@ -1193,15 +1242,34 @@ export const GenerateTab: React.FC = () => {
                     className="px-2 py-1 bg-orange-600 hover:bg-orange-700 rounded text-xs transition-colors disabled:bg-gray-600 disabled:cursor-not-allowed whitespace-nowrap h-fit"
                     onClick={applyLora2ToAll}
                     disabled={enhancedQueue.length === 0 || !customLoraText2.trim()}
+                    title="Apply to main prompt"
                   >
-                    Apply
+                    Main
+                  </button>
+                  <button
+                    className="px-2 py-1 bg-amber-600 hover:bg-amber-700 rounded text-xs transition-colors disabled:bg-gray-600 disabled:cursor-not-allowed whitespace-nowrap h-fit"
+                    onClick={applyLora2ToAdetail}
+                    disabled={enhancedQueue.length === 0 || !customLoraText2.trim()}
+                    title="Apply to adetailer text"
+                  >
+                    ADetail
                   </button>
                 </div>
+              </div>
+              <div className="flex-1">
+                <label className="block text-xs font-medium mb-1">Custom LoRA 2</label>
+                <input
+                  type="text"
+                  className="w-full px-2 py-1 text-sm bg-dark-bg border border-gray-600 rounded focus:border-blue-500"
+                  value={customLoraText2}
+                  onChange={(e) => setCustomLoraText2(e.target.value)}
+                  placeholder="Enter replacement"
+                />
               </div>
             </div>
 
             <div className="text-xs text-gray-400">
-              Each pattern has its own custom replacement text
+              Main: apply to main prompt • ADetail: apply to adetailer text
             </div>
           </div>
         )}

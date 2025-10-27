@@ -8,6 +8,9 @@ const db = require('./db');
 const app = express();
 const PORT = 3000;
 
+// Check for --localhost flag
+const HOST = process.argv.includes('--localhost') ? 'localhost' : '0.0.0.0';
+
 const DATA_DIR = path.join(__dirname, 'data');
 const SETTINGS_FILE = path.join(DATA_DIR, 'settings.json');
 
@@ -1539,7 +1542,9 @@ app.delete('/api/images/:imagePath', async (req, res) => {
     }
 });
 
-app.listen(PORT, '0.0.0.0', () => {
-    console.log(`Image comparison server running at http://0.0.0.0:${PORT}`);
-    console.log(`Available on your network at http://${require('os').networkInterfaces().eth0?.[0]?.address || require('os').networkInterfaces().en0?.[0]?.address || require('os').networkInterfaces().wlan0?.[0]?.address || '0.0.0.0'}:${PORT}`);
+app.listen(PORT, HOST, () => {
+    console.log(`Image comparison server running at http://${HOST === '0.0.0.0' ? 'localhost' : HOST}:${PORT}`);
+    if (HOST === '0.0.0.0') {
+        console.log(`Available on your network at http://${require('os').networkInterfaces().eth0?.[0]?.address || require('os').networkInterfaces().en0?.[0]?.address || require('os').networkInterfaces().wlan0?.[0]?.address || '0.0.0.0'}:${PORT}`);
+    }
 });

@@ -613,8 +613,8 @@ export const GenerateTab: React.FC = () => {
   const [dragActive, setDragActive] = useState(false);
   const [availableModels, setAvailableModels] = useState<any[]>([]);
   const [availableSamplers, setAvailableSamplers] = useState<any[]>([]);
-  const [customLoraText1, setCustomLoraText1] = useState('');
-  const [customLoraText2, setCustomLoraText2] = useState('');
+  const [customLoraText1, setCustomLoraText1] = useState('<lora:cs-000002:0.7> cs woman');
+  const [customLoraText2, setCustomLoraText2] = useState('<lora:csn:0.6> csn nude');
   const [loraDefault1, setLoraDefault1] = useState('<lora:cs-[^>]*>');
   const [loraDefault2, setLoraDefault2] = useState('<lora:csn[^>]*>');
   const [loraCollapsed, setLoraCollapsed] = useState(true);
@@ -647,22 +647,19 @@ export const GenerateTab: React.FC = () => {
     setEnhancedQueue(updated);
   };
 
-  // Function to replace specific LoRA pattern 1 in adetailer text
+  // Function to append LoRA text to adetailer prompt
   const applyLora1ToAdetail = () => {
     const updated = enhancedQueue.map(item => {
       let newAdetailPrompt = item.finalParams.adetailer_prompt || '';
-      let newAdetailNegative = item.finalParams.adetailer_negative_prompt || '';
-      try {
-        const pattern = new RegExp(loraDefault1, 'g');
-        newAdetailPrompt = newAdetailPrompt.replace(pattern, customLoraText1);
-        newAdetailNegative = newAdetailNegative.replace(pattern, customLoraText1);
-      } catch (e) {
-        console.error('Invalid regex pattern for LoRA 1:', e);
+      // Append the custom text to the prompt
+      if (newAdetailPrompt.trim()) {
+        newAdetailPrompt = newAdetailPrompt + ' ' + customLoraText1;
+      } else {
+        newAdetailPrompt = customLoraText1;
       }
       const newFinalParams = {
         ...item.finalParams,
-        adetailer_prompt: newAdetailPrompt,
-        adetailer_negative_prompt: newAdetailNegative
+        adetailer_prompt: newAdetailPrompt
       };
       return {
         ...item,
@@ -691,22 +688,19 @@ export const GenerateTab: React.FC = () => {
     setEnhancedQueue(updated);
   };
 
-  // Function to replace specific LoRA pattern 2 in adetailer text
+  // Function to append LoRA text to adetailer prompt
   const applyLora2ToAdetail = () => {
     const updated = enhancedQueue.map(item => {
       let newAdetailPrompt = item.finalParams.adetailer_prompt || '';
-      let newAdetailNegative = item.finalParams.adetailer_negative_prompt || '';
-      try {
-        const pattern = new RegExp(loraDefault2, 'g');
-        newAdetailPrompt = newAdetailPrompt.replace(pattern, customLoraText2);
-        newAdetailNegative = newAdetailNegative.replace(pattern, customLoraText2);
-      } catch (e) {
-        console.error('Invalid regex pattern for LoRA 2:', e);
+      // Append the custom text to the prompt
+      if (newAdetailPrompt.trim()) {
+        newAdetailPrompt = newAdetailPrompt + ' ' + customLoraText2;
+      } else {
+        newAdetailPrompt = customLoraText2;
       }
       const newFinalParams = {
         ...item.finalParams,
-        adetailer_prompt: newAdetailPrompt,
-        adetailer_negative_prompt: newAdetailNegative
+        adetailer_prompt: newAdetailPrompt
       };
       return {
         ...item,

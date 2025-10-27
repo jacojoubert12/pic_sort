@@ -69,7 +69,6 @@ interface SortableQueueItemProps {
   isActive: boolean;
   onUpdate: (updates: Partial<EnhancedQueueItem>) => void;
   onRemove: () => void;
-  referenceParams?: Partial<GenerationParameters>;
   availableModels: any[];
   availableSamplers: any[];
 }
@@ -79,7 +78,6 @@ const SortableQueueItem: React.FC<SortableQueueItemProps> = ({
   isActive,
   onUpdate,
   onRemove,
-  referenceParams,
   availableModels,
   availableSamplers
 }) => {
@@ -391,34 +389,6 @@ const SortableQueueItem: React.FC<SortableQueueItemProps> = ({
               </div>
             </div>
 
-            {/* LoRA Management */}
-            <div>
-              <label className="block text-sm font-medium mb-2">Custom LoRA Text</label>
-              <textarea
-                className="w-full px-3 py-2 bg-dark-bg border border-gray-600 rounded focus:border-blue-500"
-                rows={2}
-                value={item.finalParams.custom_lora_text}
-                onChange={(e) => {
-                  const customText = e.target.value;
-                  // Recompute final params with new custom LoRA text
-                  const newFinalParams = mergeParameters(
-                    item.originalParams,
-                    referenceParams || {},
-                    { ...item.userEdits, custom_lora_text: customText },
-                    DEFAULT_GENERATION_PARAMS
-                  );
-                  onUpdate({
-                    userEdits: { ...item.userEdits, custom_lora_text: customText },
-                    finalParams: newFinalParams
-                  });
-                }}
-                placeholder="e.g., <cs:person1>, <style:anime>, additional LoRA tags..."
-              />
-              <div className="text-xs text-gray-400 mt-1">
-                Use patterns like &lt;cs:name&gt;, &lt;style:name&gt;, &lt;concept:name&gt; for automatic LoRA processing
-              </div>
-            </div>
-
             {/* Batch Settings */}
             {item.type === 'txt2img' && (
               <div className="grid grid-cols-2 gap-4">
@@ -643,6 +613,9 @@ export const GenerateTab: React.FC = () => {
   const [dragActive, setDragActive] = useState(false);
   const [availableModels, setAvailableModels] = useState<any[]>([]);
   const [availableSamplers, setAvailableSamplers] = useState<any[]>([]);
+  const [customLoraText, setCustomLoraText] = useState('');
+  const [loraDefault1, setLoraDefault1] = useState('<lora:cs-000002:0.7>');
+  const [loraDefault2, setLoraDefault2] = useState('<lora:csn:0.6>');
   const fileInputRef = useRef<HTMLInputElement>(null);
   const processingRef = useRef(false);
 
@@ -652,6 +625,32 @@ export const GenerateTab: React.FC = () => {
       coordinateGetter: sortableKeyboardCoordinates,
     })
   );
+
+  // Function to replace LoRA patterns in a prompt
+  const replaceLoraPatterns = (prompt: string): string => {
+    if (!customLoraText) return prompt;
+
+    let result = prompt;
+    // Replace <lora:cs*> patterns (matches <lora:cs... up to the next >)
+    result = result.replace(/<lora:cs[^>]*>/g, customLoraText);
+    // Replace <lora:csn*> patterns (matches <lora:csn... up to the next >)
+    result = result.replace(/<lora:csn[^>]*>/g, '');
+
+    return result;
+  };
+
+  // Function to apply LoRA replacement to all queue items
+  const applyLoraReplacementToAll = () => {
+    const updated = enhancedQueue.map(item => {
+      const newPrompt = replaceLoraPatterns(item.finalParams.prompt);
+      const newFinalParams = { ...item.finalParams, prompt: newPrompt };
+      return {
+        ...item,
+        finalParams: newFinalParams
+      };
+    });
+    setEnhancedQueue(updated);
+  };
 
   // Load available models and samplers on mount
   useEffect(() => {
@@ -1105,6 +1104,60 @@ export const GenerateTab: React.FC = () => {
             <div className="text-sm text-gray-400">Avg Time</div>
           </div>
         </div>
+      </div>
+
+      {/* Custom LoRA Management */}
+      <div className="bg-dark-surface p-4 rounded-lg mb-4">
+        <h3 className="text-lg font-bold mb-4">LoRA Management</h3>
+
+        {/* Default LoRA Values */}
+        <div className="grid grid-cols-2 gap-4 mb-4">
+          <div>
+            <label className="block text-sm font-medium mb-2">Default LoRA 1</label>
+            <input
+              type="text"
+              className="w-full px-3 py-2 bg-dark-bg border border-gray-600 rounded focus:border-blue-500"
+              value={loraDefault1}
+              onChange={(e) => setLoraDefault1(e.target.value)}
+              placeholder="e.g., <lora:cs-000002:0.7>"
+            />
+          </div>
+          <div>
+            <label className="block text-sm font-medium mb-2">Default LoRA 2</label>
+            <input
+              type="text"
+              className="w-full px-3 py-2 bg-dark-bg border border-gray-600 rounded focus:border-blue-500"
+              value={loraDefault2}
+              onChange={(e) => setLoraDefault2(e.target.value)}
+              placeholder="e.g., <lora:csn:0.6>"
+            />
+          </div>
+        </div>
+
+        {/* Custom LoRA Text Input */}
+        <div className="mb-4">
+          <label className="block text-sm font-medium mb-2">Custom LoRA Text (applies to all queue items)</label>
+          <textarea
+            className="w-full px-3 py-2 bg-dark-bg border border-gray-600 rounded focus:border-blue-500"
+            rows={3}
+            value={customLoraText}
+            onChange={(e) => setCustomLoraText(e.target.value)}
+            placeholder="Enter custom LoRA tags. Will replace default patterns in all queue items when you click 'Apply to All'"
+          />
+          <div className="text-xs text-gray-400 mt-2">
+            <p>This will replace any <code>&lt;lora:cs*&gt;</code> patterns with your custom text.</p>
+            <p>Any <code>&lt;lora:csn*&gt;</code> patterns will be removed.</p>
+          </div>
+        </div>
+
+        {/* Apply Button */}
+        <button
+          className="w-full px-4 py-2 bg-blue-600 hover:bg-blue-700 rounded font-medium transition-colors disabled:bg-gray-600 disabled:cursor-not-allowed"
+          onClick={applyLoraReplacementToAll}
+          disabled={enhancedQueue.length === 0 || !customLoraText.trim()}
+        >
+          Apply Custom LoRA to All Queue Items
+        </button>
       </div>
 
       {/* Queue Items */}

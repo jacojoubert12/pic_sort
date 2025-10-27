@@ -613,7 +613,8 @@ export const GenerateTab: React.FC = () => {
   const [dragActive, setDragActive] = useState(false);
   const [availableModels, setAvailableModels] = useState<any[]>([]);
   const [availableSamplers, setAvailableSamplers] = useState<any[]>([]);
-  const [customLoraText, setCustomLoraText] = useState('');
+  const [customLoraText1, setCustomLoraText1] = useState('');
+  const [customLoraText2, setCustomLoraText2] = useState('');
   const [loraDefault1, setLoraDefault1] = useState('<lora:cs[^>]*>');
   const [loraDefault2, setLoraDefault2] = useState('<lora:csn[^>]*>');
   const [loraCollapsed, setLoraCollapsed] = useState(true);
@@ -633,7 +634,7 @@ export const GenerateTab: React.FC = () => {
       let newPrompt = item.finalParams.prompt;
       try {
         const pattern = new RegExp(loraDefault1, 'g');
-        newPrompt = newPrompt.replace(pattern, customLoraText);
+        newPrompt = newPrompt.replace(pattern, customLoraText1);
       } catch (e) {
         console.error('Invalid regex pattern for LoRA 1:', e);
       }
@@ -652,7 +653,7 @@ export const GenerateTab: React.FC = () => {
       let newPrompt = item.finalParams.prompt;
       try {
         const pattern = new RegExp(loraDefault2, 'g');
-        newPrompt = newPrompt.replace(pattern, '');
+        newPrompt = newPrompt.replace(pattern, customLoraText2);
       } catch (e) {
         console.error('Invalid regex pattern for LoRA 2:', e);
       }
@@ -1132,58 +1133,75 @@ export const GenerateTab: React.FC = () => {
 
         {/* Expanded Content */}
         {!loraCollapsed && (
-          <div className="px-4 pb-4 border-t border-gray-700 pt-3 space-y-3">
-            {/* Custom LoRA Text Input */}
-            <div>
-              <label className="block text-xs font-medium mb-1">Custom LoRA Text</label>
-              <input
-                type="text"
-                className="w-full px-2 py-1 text-sm bg-dark-bg border border-gray-600 rounded focus:border-blue-500"
-                value={customLoraText}
-                onChange={(e) => setCustomLoraText(e.target.value)}
-                placeholder="Enter custom LoRA tag"
-              />
+          <div className="px-4 pb-4 border-t border-gray-700 pt-3 space-y-2">
+            {/* Pattern 1: Custom LoRA Text Input and Pattern */}
+            <div className="flex items-center gap-2 text-xs">
+              <div className="flex-1">
+                <label className="block text-xs font-medium mb-1">Custom LoRA 1</label>
+                <input
+                  type="text"
+                  className="w-full px-2 py-1 text-sm bg-dark-bg border border-gray-600 rounded focus:border-blue-500"
+                  value={customLoraText1}
+                  onChange={(e) => setCustomLoraText1(e.target.value)}
+                  placeholder="Enter replacement for pattern 1"
+                />
+              </div>
+              <div className="flex-1 flex flex-col">
+                <label className="block text-xs font-medium mb-1">Pattern 1</label>
+                <div className="flex items-center gap-1">
+                  <input
+                    type="text"
+                    className="flex-1 px-2 py-1 bg-dark-bg border border-gray-600 rounded focus:border-blue-500 font-mono text-xs"
+                    value={loraDefault1}
+                    onChange={(e) => setLoraDefault1(e.target.value)}
+                    placeholder="Regex pattern"
+                  />
+                  <button
+                    className="px-2 py-1 bg-blue-600 hover:bg-blue-700 rounded text-xs transition-colors disabled:bg-gray-600 disabled:cursor-not-allowed whitespace-nowrap h-fit"
+                    onClick={applyLora1ToAll}
+                    disabled={enhancedQueue.length === 0 || !customLoraText1.trim()}
+                  >
+                    Apply
+                  </button>
+                </div>
+              </div>
             </div>
 
-            {/* Patterns and Buttons in a single line */}
+            {/* Pattern 2: Custom LoRA Text Input and Pattern */}
             <div className="flex items-center gap-2 text-xs">
-              <div className="flex-1 flex items-center gap-1">
+              <div className="flex-1">
+                <label className="block text-xs font-medium mb-1">Custom LoRA 2</label>
                 <input
                   type="text"
-                  className="flex-1 px-2 py-1 bg-dark-bg border border-gray-600 rounded focus:border-blue-500 font-mono text-xs"
-                  value={loraDefault1}
-                  onChange={(e) => setLoraDefault1(e.target.value)}
-                  placeholder="Pattern 1"
+                  className="w-full px-2 py-1 text-sm bg-dark-bg border border-gray-600 rounded focus:border-blue-500"
+                  value={customLoraText2}
+                  onChange={(e) => setCustomLoraText2(e.target.value)}
+                  placeholder="Enter replacement for pattern 2"
                 />
-                <button
-                  className="px-2 py-1 bg-blue-600 hover:bg-blue-700 rounded text-xs transition-colors disabled:bg-gray-600 disabled:cursor-not-allowed whitespace-nowrap"
-                  onClick={applyLora1ToAll}
-                  disabled={enhancedQueue.length === 0 || !customLoraText.trim()}
-                >
-                  Apply 1
-                </button>
               </div>
-
-              <div className="flex-1 flex items-center gap-1">
-                <input
-                  type="text"
-                  className="flex-1 px-2 py-1 bg-dark-bg border border-gray-600 rounded focus:border-blue-500 font-mono text-xs"
-                  value={loraDefault2}
-                  onChange={(e) => setLoraDefault2(e.target.value)}
-                  placeholder="Pattern 2"
-                />
-                <button
-                  className="px-2 py-1 bg-orange-600 hover:bg-orange-700 rounded text-xs transition-colors disabled:bg-gray-600 disabled:cursor-not-allowed whitespace-nowrap"
-                  onClick={applyLora2ToAll}
-                  disabled={enhancedQueue.length === 0}
-                >
-                  Apply 2
-                </button>
+              <div className="flex-1 flex flex-col">
+                <label className="block text-xs font-medium mb-1">Pattern 2</label>
+                <div className="flex items-center gap-1">
+                  <input
+                    type="text"
+                    className="flex-1 px-2 py-1 bg-dark-bg border border-gray-600 rounded focus:border-blue-500 font-mono text-xs"
+                    value={loraDefault2}
+                    onChange={(e) => setLoraDefault2(e.target.value)}
+                    placeholder="Regex pattern"
+                  />
+                  <button
+                    className="px-2 py-1 bg-orange-600 hover:bg-orange-700 rounded text-xs transition-colors disabled:bg-gray-600 disabled:cursor-not-allowed whitespace-nowrap h-fit"
+                    onClick={applyLora2ToAll}
+                    disabled={enhancedQueue.length === 0 || !customLoraText2.trim()}
+                  >
+                    Apply
+                  </button>
+                </div>
               </div>
             </div>
 
             <div className="text-xs text-gray-400">
-              Pattern 1 replaces matches with custom text • Pattern 2 removes matches
+              Each pattern has its own custom replacement text
             </div>
           </div>
         )}

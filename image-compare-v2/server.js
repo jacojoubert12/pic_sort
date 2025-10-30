@@ -1264,34 +1264,34 @@ app.get('/api/recent-generations', async (req, res) => {
     try {
         const outputBase = '/media/ai/Lexar/Other/Gen/incoming/output/image_compare';
         const limit = parseInt(req.query.limit) || 20;
-        
+
         if (!await fs.pathExists(outputBase)) {
             return res.json({ images: [] });
         }
-        
+
         // Get all images with their stats
         const allImages = [];
         const dates = await fs.readdir(outputBase);
-        
+
         for (const date of dates) {
             const datePath = path.join(outputBase, date);
             const stat = await fs.stat(datePath);
-            
+
             if (stat.isDirectory()) {
                 const modes = await fs.readdir(datePath);
-                
+
                 for (const mode of modes) {
                     const modePath = path.join(datePath, mode);
                     const modeStat = await fs.stat(modePath);
-                    
+
                     if (modeStat.isDirectory()) {
                         const files = await fs.readdir(modePath);
-                        
+
                         for (const file of files) {
                             if (file.endsWith('.png')) {
                                 const filePath = path.join(modePath, file);
                                 const fileStat = await fs.stat(filePath);
-                                
+
                                 allImages.push({
                                     path: filePath,
                                     name: file,
@@ -1307,15 +1307,71 @@ app.get('/api/recent-generations', async (req, res) => {
                 }
             }
         }
-        
+
         // Sort by modification time (newest first) and take the limit
         allImages.sort((a, b) => b.mtime - a.mtime);
         const recentImages = allImages.slice(0, limit);
-        
+
         res.json({ images: recentImages });
     } catch (error) {
         console.error('Error getting recent generations:', error);
         res.status(500).json({ error: 'Failed to get recent generations' });
+    }
+});
+
+// API endpoint for generated images gallery (returns relative paths for frontend)
+app.get('/api/generated-images', async (req, res) => {
+    try {
+        const outputBase = '/media/ai/Lexar/Other/Gen/incoming/output/image_compare';
+        const limit = parseInt(req.query.limit) || 20;
+
+        if (!await fs.pathExists(outputBase)) {
+            return res.json({ images: [] });
+        }
+
+        // Get all images with their paths
+        const allImages = [];
+        const dates = await fs.readdir(outputBase);
+
+        for (const date of dates) {
+            const datePath = path.join(outputBase, date);
+            const stat = await fs.stat(datePath);
+
+            if (stat.isDirectory()) {
+                const modes = await fs.readdir(datePath);
+
+                for (const mode of modes) {
+                    const modePath = path.join(datePath, mode);
+                    const modeStat = await fs.stat(modePath);
+
+                    if (modeStat.isDirectory()) {
+                        const files = await fs.readdir(modePath);
+
+                        for (const file of files) {
+                            if (file.endsWith('.png')) {
+                                const filePath = path.join(modePath, file);
+                                const fileStat = await fs.stat(filePath);
+
+                                allImages.push({
+                                    path: filePath,
+                                    mtime: fileStat.mtime
+                                });
+                            }
+                        }
+                    }
+                }
+            }
+        }
+
+        // Sort by modification time (newest first) and take the limit
+        allImages.sort((a, b) => b.mtime - a.mtime);
+        const recentImages = allImages.slice(0, limit);
+
+        // Return just the paths for the frontend to use with /images/ endpoint
+        res.json({ images: recentImages.map(img => img.path) });
+    } catch (error) {
+        console.error('Error getting generated images:', error);
+        res.status(500).json({ error: 'Failed to get generated images', images: [] });
     }
 });
 

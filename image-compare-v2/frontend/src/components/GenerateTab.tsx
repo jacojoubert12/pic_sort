@@ -618,6 +618,19 @@ export const GenerateTab: React.FC = () => {
   const [loraDefault1, setLoraDefault1] = useState('<lora:cs-[^>]*>');
   const [loraDefault2, setLoraDefault2] = useState('<lora:csn[^>]*>');
   const [loraCollapsed, setLoraCollapsed] = useState(true);
+
+  // Prompt Info state for standalone generation
+  const [promptInfo, setPromptInfo] = useState<Partial<GenerationParameters>>({
+    ...DEFAULT_GENERATION_PARAMS,
+    prompt: '',
+    negative_prompt: DEFAULT_GENERATION_PARAMS.negative_prompt
+  });
+  const [promptInfoCollapsed, setPromptInfoCollapsed] = useState(false);
+
+  // Generated images gallery state
+  const [generatedImages, setGeneratedImages] = useState<string[]>([]);
+  const [galleryLoading, setGalleryLoading] = useState(false);
+
   const fileInputRef = useRef<HTMLInputElement>(null);
   const processingRef = useRef(false);
 
@@ -710,7 +723,7 @@ export const GenerateTab: React.FC = () => {
     setEnhancedQueue(updated);
   };
 
-  // Load available models and samplers on mount
+  // Load available models, samplers, and generated images on mount and after generation
   useEffect(() => {
     const loadGenerationOptions = async () => {
       try {
@@ -726,6 +739,29 @@ export const GenerateTab: React.FC = () => {
     };
 
     loadGenerationOptions();
+  }, []);
+
+  // Load generated images on mount and periodically
+  const loadGeneratedImages = async () => {
+    try {
+      setGalleryLoading(true);
+      const response = await fetch('/api/generated-images');
+      if (response.ok) {
+        const data = await response.json();
+        setGeneratedImages((data.images || []).slice(0, 20)); // Show latest 20
+      }
+    } catch (error) {
+      console.error('Failed to load generated images:', error);
+    } finally {
+      setGalleryLoading(false);
+    }
+  };
+
+  useEffect(() => {
+    loadGeneratedImages();
+    // Reload gallery when processing completes
+    const interval = setInterval(loadGeneratedImages, 5000);
+    return () => clearInterval(interval);
   }, []);
 
   // Convert basic queue items to enhanced queue items with smart parameter merging
@@ -816,6 +852,81 @@ export const GenerateTab: React.FC = () => {
 
     convertQueueItems();
   }, [queue, referenceImage]);
+
+  // Generate from Prompt Info (standalone generation without queue)
+  const generateFromPromptInfo = async () => {
+    if (processing) return;
+
+    // Validate that we have at least a prompt or some generation params
+    if (!promptInfo.prompt?.trim() && !customLoraText1?.trim() && !customLoraText2?.trim()) {
+      alert('Please enter a prompt or LoRA text');
+      return;
+    }
+
+    setProcessing(true);
+    processingRef.current = true;
+
+    try {
+      const startTime = Date.now();
+
+      // Prepare request body
+      const requestBody = {
+        ...promptInfo,
+        prompt: promptInfo.prompt || '',
+      };
+
+      // Poll for progress
+      const progressInterval = setInterval(async () => {
+        try {
+          const progressRes = await fetch('/api/sd-proxy/progress');
+          if (progressRes.ok) {
+            const progressData = await progressRes.json();
+            if (progressData.progress !== undefined) {
+              // We could update a progress bar here if we add one
+            }
+          }
+        } catch (err) {
+          // Ignore progress errors
+        }
+      }, 1000);
+
+      // Make generation request
+      const response = await fetch('/api/sd-proxy/txt2img', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(requestBody)
+      });
+
+      clearInterval(progressInterval);
+
+      if (!response.ok) {
+        throw new Error(`Generation failed: ${response.statusText}`);
+      }
+
+      await response.json(); // Response received successfully
+      const endTime = Date.now();
+      const generationTime = (endTime - startTime) / 1000;
+
+      setStats(prev => ({
+        ...prev,
+        totalCompleted: prev.totalCompleted + 1,
+        totalTime: prev.totalTime + generationTime
+      }));
+
+      // Reload gallery to show new images
+      await new Promise(resolve => setTimeout(resolve, 1000));
+      loadGeneratedImages();
+    } catch (error) {
+      alert(`Generation failed: ${error instanceof Error ? error.message : 'Unknown error'}`);
+      setStats(prev => ({
+        ...prev,
+        totalFailed: prev.totalFailed + 1
+      }));
+    } finally {
+      setProcessing(false);
+      processingRef.current = false;
+    }
+  };
 
   // Process queue sequentially
   const processQueue = async () => {
@@ -1048,124 +1159,211 @@ export const GenerateTab: React.FC = () => {
 
   return (
     <div className="h-[calc(100vh-120px)] flex flex-col">
-      {/* Queue Header */}
-      <div className="bg-dark-surface p-4 rounded-lg mb-4">
-        <div className="flex justify-between items-center mb-4">
-          <div className="flex items-center gap-4">
-            <button
-              className="flex items-center gap-2"
-              onClick={() => setIsCollapsed(!isCollapsed)}
-            >
-              <h2 className="text-xl font-bold">Generation Queue ({enhancedQueue.length})</h2>
-              {isCollapsed ? <ChevronDown className="w-5 h-5" /> : <ChevronUp className="w-5 h-5" />}
-            </button>
-
-            {processing && (
-              <div className="flex items-center gap-2 text-blue-400">
-                <Loader2 className="w-4 h-4 animate-spin" />
-                <span>Processing {currentIndex + 1} of {enhancedQueue.length}</span>
-              </div>
-            )}
+      {/* Compact Stats Badge - Top Right */}
+      <div className="flex justify-end mb-2">
+        <div className="px-3 py-2 bg-dark-surface border border-gray-700 rounded-lg text-xs flex gap-4">
+          <div className="flex items-center gap-1">
+            <span className="text-green-400 font-bold">{stats.totalCompleted}</span>
+            <span className="text-gray-400">generated</span>
           </div>
-
-          <div className="flex items-center gap-2">
-            <button
-              className="flex items-center gap-2 px-4 py-2 bg-purple-600 hover:bg-purple-700 rounded"
-              onClick={() => setUploadBoxVisible(true)}
-            >
-              <Upload className="w-4 h-4" />
-              Upload for Img2Img
-            </button>
-
-            <button
-              className="flex items-center gap-2 px-4 py-2 bg-green-600 hover:bg-green-700 disabled:bg-gray-600 disabled:cursor-not-allowed rounded"
-              onClick={processQueue}
-              disabled={processing || enhancedQueue.length === 0}
-            >
-              <Play className="w-4 h-4" />
-              {processing ? 'Processing...' : 'Process Queue'}
-            </button>
-
-            {processing && (
-              <button
-                className="flex items-center gap-2 px-4 py-2 bg-yellow-600 hover:bg-yellow-700 rounded"
-                onClick={pauseQueue}
-              >
-                <Pause className="w-4 h-4" />
-                Pause
-              </button>
-            )}
-
-            <button
-              className="flex items-center gap-2 px-4 py-2 bg-red-600 hover:bg-red-700 disabled:bg-gray-600 disabled:cursor-not-allowed rounded"
-              onClick={clearQueueAndStats}
-              disabled={processing}
-            >
-              <Trash2 className="w-4 h-4" />
-              Clear
-            </button>
+          <div className="flex items-center gap-1">
+            <span className="text-red-400 font-bold">{stats.totalFailed}</span>
+            <span className="text-gray-400">failed</span>
           </div>
-        </div>
-
-        {/* Reference Image */}
-        {referenceImage && (
-          <div className="mb-4">
-            <h3 className="text-lg font-medium mb-2 flex items-center gap-2">
-              <FileImage className="w-5 h-5" />
-              Reference Image
-            </h3>
-            <div className="flex items-center gap-4 p-3 bg-dark-bg rounded-lg">
-              <div className="w-16 h-16 bg-gray-800 rounded-lg overflow-hidden">
-                <img
-                  src={`/images/${encodeURIComponent(referenceImage)}`}
-                  alt="Reference"
-                  className="w-full h-full object-cover"
-                />
-              </div>
-              <div className="flex-1">
-                <div className="font-medium">{referenceImage.split('/').pop()}</div>
-                <div className="text-sm text-gray-400">Parameters from this image will be inherited by new queue items</div>
-              </div>
-            </div>
-          </div>
-        )}
-
-        {/* Progress Bar */}
-        {processing && (
-          <div className="mb-4">
-            <div className="w-full bg-gray-700 rounded-full h-3">
-              <div
-                className="bg-blue-500 h-3 rounded-full transition-all"
-                style={{ width: `${((currentIndex + 1) / enhancedQueue.length) * 100}%` }}
-              />
-            </div>
-            <div className="text-sm text-gray-400 mt-1">
-              Overall Progress: {currentIndex + 1} / {enhancedQueue.length}
-            </div>
-          </div>
-        )}
-
-        {/* Statistics */}
-        <div className="grid grid-cols-3 gap-4 text-center">
-          <div className="p-3 bg-green-900/20 border border-green-700 rounded">
-            <div className="text-2xl font-bold text-green-400">{stats.totalCompleted}</div>
-            <div className="text-sm text-gray-400">Completed</div>
-          </div>
-          <div className="p-3 bg-red-900/20 border border-red-700 rounded">
-            <div className="text-2xl font-bold text-red-400">{stats.totalFailed}</div>
-            <div className="text-sm text-gray-400">Failed</div>
-          </div>
-          <div className="p-3 bg-blue-900/20 border border-blue-700 rounded">
-            <div className="text-2xl font-bold text-blue-400">
-              {stats.totalCompleted > 0 ? (stats.totalTime / stats.totalCompleted).toFixed(1) : 0}s
-            </div>
-            <div className="text-sm text-gray-400">Avg Time</div>
+          <div className="flex items-center gap-1">
+            <span className="text-blue-400 font-bold">{stats.totalCompleted > 0 ? (stats.totalTime / stats.totalCompleted).toFixed(1) : 0}s</span>
+            <span className="text-gray-400">avg</span>
           </div>
         </div>
       </div>
 
+      {/* Prompt Info Section - Primary Generation Interface */}
+      <div className="bg-dark-surface rounded-lg mb-4 border border-gray-700">
+        <button
+          onClick={() => setPromptInfoCollapsed(!promptInfoCollapsed)}
+          className="w-full px-4 py-3 flex items-center justify-between hover:bg-dark-bg/50 transition-colors"
+        >
+          <span className="text-lg font-bold">Prompt Info & Generation</span>
+          <span className="text-xs">{promptInfoCollapsed ? '▶' : '▼'}</span>
+        </button>
+
+        {!promptInfoCollapsed && (
+          <div className="px-4 pb-4 border-t border-gray-700 pt-4 space-y-4">
+            {/* Prompt */}
+            <div>
+              <label className="block text-sm font-medium mb-2">Prompt</label>
+              <textarea
+                className="w-full px-3 py-2 bg-dark-bg border border-gray-600 rounded focus:border-blue-500"
+                rows={3}
+                value={promptInfo.prompt || ''}
+                onChange={(e) => setPromptInfo({ ...promptInfo, prompt: e.target.value })}
+                placeholder="Enter generation prompt..."
+              />
+            </div>
+
+            {/* Negative Prompt */}
+            <div>
+              <label className="block text-sm font-medium mb-2">Negative Prompt</label>
+              <textarea
+                className="w-full px-3 py-2 bg-dark-bg border border-gray-600 rounded focus:border-blue-500"
+                rows={2}
+                value={promptInfo.negative_prompt || ''}
+                onChange={(e) => setPromptInfo({ ...promptInfo, negative_prompt: e.target.value })}
+                placeholder="Enter negative prompt..."
+              />
+            </div>
+
+            {/* Generation Settings Grid */}
+            <div className="grid grid-cols-2 md:grid-cols-4 gap-3">
+              <div>
+                <label className="block text-xs font-medium mb-1">Steps</label>
+                <input
+                  type="number"
+                  className="w-full px-2 py-1 bg-dark-bg border border-gray-600 rounded focus:border-blue-500 text-sm"
+                  min={1}
+                  max={150}
+                  value={promptInfo.steps || 20}
+                  onChange={(e) => setPromptInfo({ ...promptInfo, steps: parseInt(e.target.value) })}
+                />
+              </div>
+              <div>
+                <label className="block text-xs font-medium mb-1">CFG Scale</label>
+                <input
+                  type="number"
+                  className="w-full px-2 py-1 bg-dark-bg border border-gray-600 rounded focus:border-blue-500 text-sm"
+                  min={1}
+                  max={30}
+                  step={0.1}
+                  value={promptInfo.cfg_scale || 7.0}
+                  onChange={(e) => setPromptInfo({ ...promptInfo, cfg_scale: parseFloat(e.target.value) })}
+                />
+              </div>
+              <div>
+                <label className="block text-xs font-medium mb-1">Width</label>
+                <input
+                  type="number"
+                  className="w-full px-2 py-1 bg-dark-bg border border-gray-600 rounded focus:border-blue-500 text-sm"
+                  min={64}
+                  max={2048}
+                  step={64}
+                  value={promptInfo.width || 512}
+                  onChange={(e) => setPromptInfo({ ...promptInfo, width: parseInt(e.target.value) })}
+                />
+              </div>
+              <div>
+                <label className="block text-xs font-medium mb-1">Height</label>
+                <input
+                  type="number"
+                  className="w-full px-2 py-1 bg-dark-bg border border-gray-600 rounded focus:border-blue-500 text-sm"
+                  min={64}
+                  max={2048}
+                  step={64}
+                  value={promptInfo.height || 512}
+                  onChange={(e) => setPromptInfo({ ...promptInfo, height: parseInt(e.target.value) })}
+                />
+              </div>
+            </div>
+
+            {/* Model and Sampler */}
+            <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
+              <div>
+                <label className="block text-xs font-medium mb-1">Model</label>
+                <select
+                  className="w-full px-2 py-1 bg-dark-bg border border-gray-600 rounded focus:border-blue-500 text-sm"
+                  value={promptInfo.override_settings?.sd_model_checkpoint || ''}
+                  onChange={(e) => {
+                    const overrideSettings = { ...promptInfo.override_settings };
+                    if (e.target.value) {
+                      overrideSettings.sd_model_checkpoint = e.target.value;
+                    } else {
+                      delete overrideSettings.sd_model_checkpoint;
+                    }
+                    setPromptInfo({ ...promptInfo, override_settings: overrideSettings });
+                  }}
+                >
+                  <option value="">Default Model</option>
+                  {availableModels.map((model, index) => (
+                    <option key={index} value={model.model_name}>
+                      {model.title || model.model_name}
+                    </option>
+                  ))}
+                </select>
+              </div>
+              <div>
+                <label className="block text-xs font-medium mb-1">Sampler</label>
+                <select
+                  className="w-full px-2 py-1 bg-dark-bg border border-gray-600 rounded focus:border-blue-500 text-sm"
+                  value={promptInfo.sampler_name || 'Euler a'}
+                  onChange={(e) => setPromptInfo({ ...promptInfo, sampler_name: e.target.value })}
+                >
+                  <option value="Euler a">Euler a</option>
+                  {availableSamplers.map((sampler, index) => (
+                    <option key={index} value={sampler.name}>
+                      {sampler.name}
+                    </option>
+                  ))}
+                </select>
+              </div>
+            </div>
+
+            {/* Seed and Batch Settings */}
+            <div className="grid grid-cols-2 md:grid-cols-3 gap-3">
+              <div>
+                <label className="block text-xs font-medium mb-1">Seed</label>
+                <input
+                  type="number"
+                  className="w-full px-2 py-1 bg-dark-bg border border-gray-600 rounded focus:border-blue-500 text-sm"
+                  value={promptInfo.seed || -1}
+                  onChange={(e) => setPromptInfo({ ...promptInfo, seed: parseInt(e.target.value) })}
+                />
+              </div>
+              <div>
+                <label className="block text-xs font-medium mb-1">Batch Size</label>
+                <input
+                  type="number"
+                  className="w-full px-2 py-1 bg-dark-bg border border-gray-600 rounded focus:border-blue-500 text-sm"
+                  min={1}
+                  max={8}
+                  value={promptInfo.batch_size || 1}
+                  onChange={(e) => setPromptInfo({ ...promptInfo, batch_size: parseInt(e.target.value) })}
+                />
+              </div>
+              <div className="flex items-end">
+                <label className="flex items-center gap-2">
+                  <input
+                    type="checkbox"
+                    checked={promptInfo.restore_faces || false}
+                    onChange={(e) => setPromptInfo({ ...promptInfo, restore_faces: e.target.checked })}
+                  />
+                  <span className="text-xs">Restore Faces</span>
+                </label>
+              </div>
+            </div>
+
+            {/* Generation Button */}
+            <button
+              className="w-full px-4 py-3 bg-green-600 hover:bg-green-700 disabled:bg-gray-600 disabled:cursor-not-allowed rounded font-bold flex items-center justify-center gap-2 transition-colors"
+              onClick={generateFromPromptInfo}
+              disabled={processing}
+            >
+              {processing ? (
+                <>
+                  <Loader2 className="w-4 h-4 animate-spin" />
+                  Generating...
+                </>
+              ) : (
+                <>
+                  <Play className="w-4 h-4" />
+                  Generate Image
+                </>
+              )}
+            </button>
+          </div>
+        )}
+      </div>
+
       {/* Custom LoRA Management - Collapsible */}
-      <div className="bg-dark-surface rounded-lg mb-4">
+      <div className="bg-dark-surface rounded-lg mb-4 border border-gray-700">
         {/* Header - Always Visible */}
         <button
           onClick={() => setLoraCollapsed(!loraCollapsed)}
@@ -1269,50 +1467,156 @@ export const GenerateTab: React.FC = () => {
         )}
       </div>
 
-      {/* Queue Items */}
-      {!isCollapsed && (
-        <div className="flex-1 overflow-y-auto">
-          {enhancedQueue.length === 0 ? (
-            <div className="flex flex-col items-center justify-center h-full text-center">
-              <FileImage className="w-16 h-16 text-gray-400 mb-4" />
-              <h3 className="text-xl font-medium mb-2">Queue is Empty</h3>
-              <p className="text-gray-400 mb-4">
-                Add images from Explorer or Compare tabs to start generating
-              </p>
-              <div className="text-sm text-gray-500">
-                <p>• Select images and click "Add to Queue"</p>
-                <p>• Set a reference image for parameter inheritance</p>
-                <p>• Configure generation parameters for each item</p>
-              </div>
-            </div>
-          ) : (
-            <DndContext
-              sensors={sensors}
-              collisionDetection={closestCenter}
-              onDragEnd={handleDragEnd}
-            >
-              <SortableContext
-                items={enhancedQueue.map(item => item.id)}
-                strategy={verticalListSortingStrategy}
-              >
-                <div className="space-y-4 p-4">
-                  {enhancedQueue.map((item, index) => (
-                    <SortableQueueItem
-                      key={item.id}
-                      item={item}
-                      isActive={index === currentIndex}
-                      onUpdate={(updates) => updateEnhancedQueueItem(item.id, updates)}
-                      onRemove={() => removeEnhancedQueueItem(item.id)}
-                      availableModels={availableModels}
-                      availableSamplers={availableSamplers}
-                    />
-                  ))}
+      {/* Queue and Gallery Section - Collapsible */}
+      <div className="flex-1 flex flex-col gap-4 overflow-hidden">
+        {/* Queue Section */}
+        <div className="bg-dark-surface rounded-lg border border-gray-700 flex flex-col flex-1 overflow-hidden">
+          <button
+            onClick={() => setIsCollapsed(!isCollapsed)}
+            className="px-4 py-3 flex items-center justify-between hover:bg-dark-bg/50 transition-colors border-b border-gray-700"
+          >
+            <div className="flex items-center gap-2">
+              <span className="font-bold">Queue ({enhancedQueue.length} items)</span>
+              {processing && (
+                <div className="flex items-center gap-2 text-blue-400 text-sm">
+                  <Loader2 className="w-3 h-3 animate-spin" />
+                  <span>Processing {currentIndex + 1}/{enhancedQueue.length}</span>
                 </div>
-              </SortableContext>
-            </DndContext>
+              )}
+            </div>
+            <div className="flex items-center gap-2">
+              <span className="text-xs">{isCollapsed ? '▶' : '▼'}</span>
+            </div>
+          </button>
+
+          {!isCollapsed && (
+            <div className="flex-1 overflow-y-auto">
+              {enhancedQueue.length === 0 ? (
+                <div className="flex flex-col items-center justify-center h-full text-center p-4">
+                  <FileImage className="w-12 h-12 text-gray-400 mb-2" />
+                  <h3 className="text-lg font-medium mb-2">Queue is Empty</h3>
+                  <p className="text-gray-400 text-sm">
+                    Add images from Explorer or Compare tabs to batch process them
+                  </p>
+                  <div className="text-xs text-gray-500 mt-3 space-y-1">
+                    <p>• Upload images for Img2Img processing</p>
+                    <p>• Configure parameters per image</p>
+                    <p>• Process multiple images at once</p>
+                  </div>
+                </div>
+              ) : (
+                <div className="p-4">
+                  <div className="flex gap-2 mb-4">
+                    <button
+                      className="flex items-center gap-2 px-3 py-2 bg-purple-600 hover:bg-purple-700 rounded text-sm"
+                      onClick={() => setUploadBoxVisible(true)}
+                    >
+                      <Upload className="w-4 h-4" />
+                      Upload
+                    </button>
+                    <button
+                      className="flex items-center gap-2 px-3 py-2 bg-green-600 hover:bg-green-700 disabled:bg-gray-600 disabled:cursor-not-allowed rounded text-sm"
+                      onClick={processQueue}
+                      disabled={processing || enhancedQueue.length === 0}
+                    >
+                      <Play className="w-4 h-4" />
+                      Process Queue
+                    </button>
+                    {processing && (
+                      <button
+                        className="flex items-center gap-2 px-3 py-2 bg-yellow-600 hover:bg-yellow-700 rounded text-sm"
+                        onClick={pauseQueue}
+                      >
+                        <Pause className="w-4 h-4" />
+                        Pause
+                      </button>
+                    )}
+                    <button
+                      className="flex items-center gap-2 px-3 py-2 bg-red-600 hover:bg-red-700 disabled:bg-gray-600 disabled:cursor-not-allowed rounded text-sm ml-auto"
+                      onClick={clearQueueAndStats}
+                      disabled={processing}
+                    >
+                      <Trash2 className="w-4 h-4" />
+                      Clear
+                    </button>
+                  </div>
+
+                  {processing && (
+                    <div className="mb-4">
+                      <div className="w-full bg-gray-700 rounded-full h-2 mb-2">
+                        <div
+                          className="bg-blue-500 h-2 rounded-full transition-all"
+                          style={{ width: `${((currentIndex + 1) / enhancedQueue.length) * 100}%` }}
+                        />
+                      </div>
+                    </div>
+                  )}
+
+                  <DndContext
+                    sensors={sensors}
+                    collisionDetection={closestCenter}
+                    onDragEnd={handleDragEnd}
+                  >
+                    <SortableContext
+                      items={enhancedQueue.map(item => item.id)}
+                      strategy={verticalListSortingStrategy}
+                    >
+                      <div className="space-y-2">
+                        {enhancedQueue.map((item, index) => (
+                          <SortableQueueItem
+                            key={item.id}
+                            item={item}
+                            isActive={index === currentIndex}
+                            onUpdate={(updates) => updateEnhancedQueueItem(item.id, updates)}
+                            onRemove={() => removeEnhancedQueueItem(item.id)}
+                            availableModels={availableModels}
+                            availableSamplers={availableSamplers}
+                          />
+                        ))}
+                      </div>
+                    </SortableContext>
+                  </DndContext>
+                </div>
+              )}
+            </div>
           )}
         </div>
-      )}
+
+        {/* Generated Images Gallery */}
+        <div className="bg-dark-surface rounded-lg border border-gray-700 flex flex-col max-h-64">
+          <div className="px-4 py-3 flex items-center justify-between border-b border-gray-700">
+            <span className="font-bold text-sm">Generated Images</span>
+            <button
+              onClick={loadGeneratedImages}
+              className="px-2 py-1 bg-dark-bg hover:bg-gray-700 rounded text-xs transition-colors"
+            >
+              {galleryLoading ? 'Loading...' : 'Refresh'}
+            </button>
+          </div>
+          <div className="flex-1 overflow-x-auto p-3">
+            {generatedImages.length === 0 ? (
+              <div className="flex items-center justify-center h-full text-gray-400 text-sm">
+                No generated images yet
+              </div>
+            ) : (
+              <div className="flex gap-2 min-w-min pb-2">
+                {generatedImages.map((imagePath, index) => (
+                  <div
+                    key={index}
+                    className="h-56 w-40 bg-gray-800 rounded overflow-hidden flex-shrink-0 hover:ring-2 hover:ring-blue-500 transition-all cursor-pointer"
+                  >
+                    <img
+                      src={`/images/${encodeURIComponent(imagePath)}`}
+                      alt={`Generated ${index + 1}`}
+                      className="w-full h-full object-cover"
+                    />
+                  </div>
+                ))}
+              </div>
+            )}
+          </div>
+        </div>
+      </div>
 
       {/* Upload Modal */}
       {uploadBoxVisible && (

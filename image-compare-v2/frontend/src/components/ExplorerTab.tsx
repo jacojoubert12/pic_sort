@@ -4,7 +4,7 @@ import { imageApi } from '@/services/api';
 import { useIntersectionObserver } from '@/hooks/useIntersectionObserver';
 import { Lightbox } from './Lightbox';
 import type { ImageData } from '@/types';
-import { ChevronDown, Grid, List, Folder, Copy } from 'lucide-react';
+import { ChevronDown, Grid, List, Folder, Copy, FolderOpen } from 'lucide-react';
 
 export const ExplorerTab: React.FC = () => {
   const {
@@ -224,6 +224,25 @@ export const ExplorerTab: React.FC = () => {
       document.execCommand('copy');
       document.body.removeChild(textArea);
     }
+  };
+
+  const handleOpenContainingFolder = (imagePath: string) => {
+    // Extract directory from image path
+    const directory = imagePath.substring(0, imagePath.lastIndexOf('/'));
+
+    // Check if this directory exists in our directories list
+    const dirExists = directories.find(d => d.path === directory);
+
+    if (dirExists) {
+      setSelectedDir(directory);
+    } else {
+      // If not in list, add it and select it
+      setDirectories(prev => [...prev, { name: directory.split('/').pop() || directory, path: directory }]);
+      setSelectedDir(directory);
+    }
+
+    // Clear search to show all images in the folder
+    setSearchQuery('');
   };
 
   const currentDirName = selectedDir
@@ -523,17 +542,29 @@ export const ExplorerTab: React.FC = () => {
                         </div>
                       )}
 
-                      {/* Copy path button */}
-                      <button
-                        className="absolute top-2 left-2 w-6 h-6 bg-black bg-opacity-70 hover:bg-opacity-90 rounded flex items-center justify-center opacity-0 group-hover:opacity-100 transition-opacity"
-                        onClick={async (e) => {
-                          e.stopPropagation();
-                          handleCopyPath(image.path);
-                        }}
-                        title="Copy image path"
-                      >
-                        <Copy className="w-3 h-3 text-white" />
-                      </button>
+                      {/* Copy path and open folder buttons */}
+                      <div className="absolute top-2 left-2 flex gap-1 opacity-0 group-hover:opacity-100 transition-opacity">
+                        <button
+                          className="w-6 h-6 bg-black bg-opacity-70 hover:bg-opacity-90 rounded flex items-center justify-center"
+                          onClick={(e) => {
+                            e.stopPropagation();
+                            handleCopyPath(image.path);
+                          }}
+                          title="Copy image path"
+                        >
+                          <Copy className="w-3 h-3 text-white" />
+                        </button>
+                        <button
+                          className="w-6 h-6 bg-black bg-opacity-70 hover:bg-opacity-90 rounded flex items-center justify-center"
+                          onClick={(e) => {
+                            e.stopPropagation();
+                            handleOpenContainingFolder(image.path);
+                          }}
+                          title="Open containing folder"
+                        >
+                          <FolderOpen className="w-3 h-3 text-white" />
+                        </button>
+                      </div>
 
                       {/* Score/Status overlay */}
                       {(image.score !== undefined || image.status) && (
@@ -590,17 +621,29 @@ export const ExplorerTab: React.FC = () => {
                         loading="lazy"
                       />
 
-                      {/* Copy path button */}
-                      <button
-                        className="absolute top-4 left-4 w-8 h-8 bg-black bg-opacity-70 hover:bg-opacity-90 rounded flex items-center justify-center opacity-0 group-hover:opacity-100 transition-opacity"
-                        onClick={async (e) => {
-                          e.stopPropagation();
-                          handleCopyPath(image.path);
-                        }}
-                        title="Copy image path"
-                      >
-                        <Copy className="w-4 h-4 text-white" />
-                      </button>
+                      {/* Copy path and open folder buttons */}
+                      <div className="absolute top-4 left-4 flex gap-2 opacity-0 group-hover:opacity-100 transition-opacity">
+                        <button
+                          className="w-8 h-8 bg-black bg-opacity-70 hover:bg-opacity-90 rounded flex items-center justify-center"
+                          onClick={(e) => {
+                            e.stopPropagation();
+                            handleCopyPath(image.path);
+                          }}
+                          title="Copy image path"
+                        >
+                          <Copy className="w-4 h-4 text-white" />
+                        </button>
+                        <button
+                          className="w-8 h-8 bg-black bg-opacity-70 hover:bg-opacity-90 rounded flex items-center justify-center"
+                          onClick={(e) => {
+                            e.stopPropagation();
+                            handleOpenContainingFolder(image.path);
+                          }}
+                          title="Open containing folder"
+                        >
+                          <FolderOpen className="w-4 h-4 text-white" />
+                        </button>
+                      </div>
 
                       {/* Selection indicator */}
                       {isSelected && (

@@ -6,7 +6,7 @@ const multer = require('multer');
 const db = require('./db');
 
 const app = express();
-const PORT = 3000;
+const PORT = 4000;
 
 // Check for --localhost flag
 const HOST = process.argv.includes('--localhost') ? 'localhost' : '0.0.0.0';

@@ -88,10 +88,12 @@ export const CompareTab: React.FC = () => {
   
   const chooseBoth = async () => {
     if (!comparisonPair) return;
-    
+
     try {
-      await selectImage(comparisonPair.imageA);
-      await selectImage(comparisonPair.imageB);
+      // Select both images without loading new pairs
+      await imageApi.selectImage(comparisonPair.imageA);
+      await imageApi.selectImage(comparisonPair.imageB);
+      // Load new pair only once
       await loadNewPair();
     } catch (error) {
       console.error('Failed to choose both:', error);
@@ -135,7 +137,7 @@ export const CompareTab: React.FC = () => {
   useHotkeys('s', skipBoth);
   useHotkeys('d', chooseBoth);
   useHotkeys('r', loadNewPair);
-  // Arrow key voting - no state updates for performance
+  // Arrow key voting - vote both images
   useHotkeys('up', async () => {
     if (comparisonPair) {
       await imageApi.adjustScore(comparisonPair.imageA, 1);
@@ -146,6 +148,16 @@ export const CompareTab: React.FC = () => {
     if (comparisonPair) {
       await imageApi.adjustScore(comparisonPair.imageA, -1);
       await imageApi.adjustScore(comparisonPair.imageB, -1);
+    }
+  });
+  useHotkeys('left', async () => {
+    if (comparisonPair) {
+      await imageApi.adjustScore(comparisonPair.imageA, 1);
+    }
+  });
+  useHotkeys('right', async () => {
+    if (comparisonPair) {
+      await imageApi.adjustScore(comparisonPair.imageB, 1);
     }
   });
   

@@ -15,6 +15,9 @@ interface VirtualImageGridProps {
   gap?: number;
   renderActions?: (image: ImageData) => React.ReactNode;
   onImageAction?: (action: string, imagePath: string) => void;
+  onLoadMore?: () => void;
+  hasMore?: boolean;
+  loading?: boolean;
 }
 
 export const VirtualImageGrid: React.FC<VirtualImageGridProps> = ({
@@ -26,6 +29,9 @@ export const VirtualImageGrid: React.FC<VirtualImageGridProps> = ({
   onToggleSelection,
   gap = 16,
   renderActions,
+  onLoadMore,
+  hasMore = false,
+  loading = false,
 }) => {
   const gridRef = useRef<Grid>(null);
   
@@ -72,28 +78,55 @@ export const VirtualImageGrid: React.FC<VirtualImageGridProps> = ({
     );
   }, [images, selectedImages, isSelectMode, onImageClick, onImageDoubleClick, onToggleSelection, gap, renderActions]);
   
+  // Load more trigger
+  const { ref: loadMoreRef, inView } = useInView({
+    threshold: 0.1,
+  });
+
+  // Trigger load more when scrolled near bottom
+  useEffect(() => {
+    if (inView && hasMore && !loading && onLoadMore) {
+      onLoadMore();
+    }
+  }, [inView, hasMore, loading, onLoadMore]);
+
   return (
-    <AutoSizer>
-      {({ height, width }) => {
-        const columnCount = getColumnCount(width);
-        const itemSize = Math.floor((width - gap) / columnCount);
-        const rowCount = Math.ceil(images.length / columnCount);
-        
-        return (
-          <Grid
-            ref={gridRef}
-            columnCount={columnCount}
-            columnWidth={itemSize}
-            height={height}
-            rowCount={rowCount}
-            rowHeight={itemSize}
-            width={width}
-          >
-            {Cell}
-          </Grid>
-        );
-      }}
-    </AutoSizer>
+    <div className="h-full flex flex-col">
+      <div className="flex-1">
+        <AutoSizer>
+          {({ height, width }) => {
+            const columnCount = getColumnCount(width);
+            const itemSize = Math.floor((width - gap) / columnCount);
+            const rowCount = Math.ceil(images.length / columnCount);
+
+            return (
+              <Grid
+                ref={gridRef}
+                columnCount={columnCount}
+                columnWidth={itemSize}
+                height={height}
+                rowCount={rowCount}
+                rowHeight={itemSize}
+                width={width}
+              >
+                {Cell}
+              </Grid>
+            );
+          }}
+        </AutoSizer>
+      </div>
+
+      {/* Load more trigger and loading indicator */}
+      {hasMore && (
+        <div ref={loadMoreRef} className="p-4 text-center">
+          {loading ? (
+            <div className="text-gray-400">Loading more images...</div>
+          ) : (
+            <div className="text-gray-500">Scroll for more</div>
+          )}
+        </div>
+      )}
+    </div>
   );
 };
 

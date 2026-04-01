@@ -1526,8 +1526,7 @@
     "comparisons": 0
   },
   "/media/ai/Lexar/Other/Gen/incoming/output/img2img/2025-07-17/160636_00013-877440900.png": {
-    "score": 0,
-    "comparisons": 0
+    "score": 1
   },
   "/media/ai/Lexar/Other/Gen/incoming/output/img2img/2025-07-17/160636_00014-877440901-before-face-restoration.png": {
     "score": 0,
@@ -1827,9 +1826,7 @@
     "comparisons": 0
   },
   "/media/ai/Lexar/Other/Gen/incoming/output/img2img/2025-07-17/180301_00011-2618009821.png": {
-    "score": -1,
-    "comparisons": 0,
-    "status": "bad"
+    "status": "trash"
   },
   "/media/ai/Lexar/Other/Gen/incoming/output/img2img/2025-07-17/180301_00012-2618009822-before-face-restoration.png": {
     "score": 0,
@@ -6292,8 +6289,7 @@
     "comparisons": 1
   },
   "/media/ai/Lexar/Other/Gen/incoming/output/img2img/2025-07-24/163029_00000-1686382107.png": {
-    "score": 1,
-    "comparisons": 1
+    "score": 1
   },
   "/media/ai/Lexar/Other/Gen/incoming/output/img2img/2025-07-24/163029_00001-1686382108.png": {
     "score": 0,
@@ -9793,8 +9789,7 @@
     "comparisons": 0
   },
   "/media/ai/Lexar/Other/Gen/incoming/output/img2img-grids/2025-07-25/122657_grid-0000.png": {
-    "score": 0,
-    "comparisons": 0
+    "score": 1
   },
   "/media/ai/Lexar/Other/Gen/incoming/output/img2img-grids/2025-07-25/122657_grid-0001.png": {
     "score": 0,
@@ -11232,8 +11227,7 @@
     "comparisons": 0
   },
   "/media/ai/Lexar/Other/Gen/incoming/output/txt2img/2025-07-13/00143-796689778.png": {
-    "score": 0,
-    "comparisons": 0
+    "status": "trash"
   },
   "/media/ai/Lexar/Other/Gen/incoming/output/txt2img/2025-07-13/00144-542069706321102.png": {
     "score": 0,
@@ -11430,9 +11424,7 @@
     "comparisons": 0
   },
   "/media/ai/Lexar/Other/Gen/incoming/output/txt2img/2025-07-13/00168-3211911629.png": {
-    "score": 1000,
-    "comparisons": 0,
-    "status": "wow"
+    "score": -75
   },
   "/media/ai/Lexar/Other/Gen/incoming/output/txt2img/2025-07-13/00168-796689778.png": {
     "score": 0,
@@ -13905,8 +13897,6 @@
     "comparisons": 0
   },
   "/media/ai/Lexar/Other/Gen/incoming/output/txt2img/2025-07-14/00194-2857387751.png": {
-    "score": 1,
-    "comparisons": 1,
     "status": "face-fix"
   },
   "/media/ai/Lexar/Other/Gen/incoming/output/txt2img/2025-07-14/00195-2857387752.png": {
@@ -19166,8 +19156,7 @@
     "comparisons": 0
   },
   "/media/ai/Lexar/Other/Gen/incoming/output/txt2img/2025-07-16/084223_00006-369587948.png": {
-    "score": 0,
-    "comparisons": 0
+    "score": 1
   },
   "/media/ai/Lexar/Other/Gen/incoming/output/txt2img/2025-07-16/084223_00007-369587949.png": {
     "score": 0,
@@ -20835,8 +20824,7 @@
     "comparisons": 1
   },
   "/media/ai/Lexar/Other/Gen/incoming/output/txt2img/2025-07-16/205454_00003-4190034188.png": {
-    "score": 0,
-    "comparisons": 0
+    "score": 1
   },
   "/media/ai/Lexar/Other/Gen/incoming/output/txt2img/2025-07-16/205454_00004-4190034189.png": {
     "score": 0,
@@ -21063,8 +21051,7 @@
     "comparisons": 0
   },
   "/media/ai/Lexar/Other/Gen/incoming/output/txt2img/2025-07-16/212252_00004-4190034189.png": {
-    "score": 0,
-    "comparisons": 0
+    "score": 1
   },
   "/media/ai/Lexar/Other/Gen/incoming/output/txt2img/2025-07-16/212252_00005-4190034190.png": {
     "score": 0,
@@ -30886,8 +30873,7 @@
     "comparisons": 0
   },
   "/media/ai/Lexar/Other/Gen/incoming/output/txt2img-grids/2025-07-16/203559_grid-0000.png": {
-    "score": 0,
-    "comparisons": 0
+    "score": 1
   },
   "/media/ai/Lexar/Other/Gen/incoming/output/txt2img-grids/2025-07-16/204318_grid-0000.jpg": {
     "score": 2,
@@ -31614,8 +31600,7 @@
     "comparisons": 0
   },
   "/media/ai/Lexar/Other/Gen/incoming/output/txt2img-grids/2025-07-20/002739_grid-0000.png": {
-    "score": 0,
-    "comparisons": 0
+    "score": 1
   },
   "/media/ai/Lexar/Other/Gen/incoming/output/txt2img-grids/2025-07-20/002933_grid-0000.png": {
     "score": 0,
@@ -33848,9 +33833,7 @@
     "comparisons": 0
   },
   "/media/ai/Lexar/Other/Gen/incoming/output/img2img/2025-07-26/152819_00001-2968041924.png": {
-    "score": 129,
-    "comparisons": 1,
-    "status": "wow"
+    "score": 245
   },
   "/media/ai/Lexar/Other/Gen/incoming/output/img2img/2025-07-26/152948_00000-2968041924.png": {
     "score": 26,
@@ -52974,8 +52957,7 @@
     "comparisons": 0
   },
   "/media/ai/Lexar/Other/Gen/incoming/output/img2img/2025-07-28/174618_00002-1686382122.png": {
-    "score": 0,
-    "comparisons": 0
+    "score": 1
   },
   "/media/ai/Lexar/Other/Gen/incoming/output/img2img/2025-07-28/174618_00003-1686382123.png": {
     "score": 0,
@@ -54379,8 +54361,7 @@
     "comparisons": 0
   },
   "/media/ai/Lexar/Other/Gen/incoming/output/img2img/2025-07-29/180625_00000-1686382112.png": {
-    "score": 0,
-    "comparisons": 0
+    "score": 1
   },
   "/media/ai/Lexar/Other/Gen/incoming/output/img2img/2025-07-29/180830_00000-1686382112.png": {
     "score": 0,
@@ -55796,9 +55777,7 @@
     "comparisons": 0
   },
   "/media/ai/Lexar/Other/Gen/incoming/output/img2img/2025-07-29/204534_00001-29663440.png": {
-    "score": 201,
-    "comparisons": 1,
-    "status": "wow"
+    "score": 230
   },
   "/media/ai/Lexar/Other/Gen/incoming/output/img2img/2025-07-29/204627_00000-1766020034.png": {
     "score": 0,
@@ -57161,8 +57140,7 @@
     "comparisons": 0
   },
   "/media/ai/Lexar/Other/Gen/incoming/output/img2img/2025-07-29/225824_00006-823522506.png": {
-    "score": 0,
-    "comparisons": 0
+    "score": 1
   },
   "/media/ai/Lexar/Other/Gen/incoming/output/img2img/2025-07-29/225824_00007-823522507.png": {
     "score": 0,
@@ -57346,8 +57324,7 @@
     "comparisons": 0
   },
   "/media/ai/Lexar/Other/Gen/incoming/output/img2img/2025-07-29/231358_00004-30538624.png": {
-    "score": 0,
-    "comparisons": 0
+    "status": "face-fix"
   },
   "/media/ai/Lexar/Other/Gen/incoming/output/img2img/2025-07-29/231358_00005-30538625.png": {
     "score": 99,
@@ -60856,8 +60833,7 @@
     "comparisons": 0
   },
   "/media/ai/Lexar/Other/Gen/incoming/output/img2img/2025-07-30/115613_00007-495898093.png": {
-    "score": 0,
-    "comparisons": 0
+    "score": 1
   },
   "/media/ai/Lexar/Other/Gen/incoming/output/img2img/2025-07-30/115707_00000-1924974832.png": {
     "score": 0,
@@ -63418,8 +63394,7 @@
     "comparisons": 0
   },
   "/media/ai/Lexar/Other/Gen/incoming/output/img2img/2025-07-30/152712_00003-815974595.png": {
-    "score": 0,
-    "comparisons": 0
+    "score": 1
   },
   "/media/ai/Lexar/Other/Gen/incoming/output/img2img/2025-07-30/152712_00004-1316951325.png": {
     "score": 0,
@@ -69899,8 +69874,8 @@
     "comparisons": 0
   },
   "/media/ai/Lexar/Other/Gen/incoming/output/img2img/2025-07-31/020548_00000-1700676924.png": {
-    "score": 0,
-    "comparisons": 0
+    "status": "wow",
+    "score": 111
   },
   "/media/ai/Lexar/Other/Gen/incoming/output/img2img/2025-07-31/020548_00001-1700676925.png": {
     "score": 1,
@@ -72765,8 +72740,7 @@
     "comparisons": 0
   },
   "/media/ai/Lexar/Other/Gen/incoming/output/img2img/2025-07-31/102817_00000-1107214480.png": {
-    "score": 0,
-    "comparisons": 0
+    "score": 1
   },
   "/media/ai/Lexar/Other/Gen/incoming/output/img2img/2025-07-31/102817_00001-1200595185.png": {
     "score": 0,
@@ -84141,8 +84115,7 @@
     "comparisons": 0
   },
   "/media/ai/Lexar/Other/Gen/incoming/output/img2img/2025-08-01/052028_00000-1750281281.png": {
-    "score": 0,
-    "comparisons": 0
+    "score": 1
   },
   "/media/ai/Lexar/Other/Gen/incoming/output/img2img/2025-08-01/052028_00001-2069027815.png": {
     "score": 0,
@@ -84438,8 +84411,7 @@
     "comparisons": 0
   },
   "/media/ai/Lexar/Other/Gen/incoming/output/img2img/2025-08-01/061055_00001-1271747661.png": {
-    "score": 0,
-    "comparisons": 0
+    "score": 1
   },
   "/media/ai/Lexar/Other/Gen/incoming/output/img2img/2025-08-01/061235_00000-302856483.png": {
     "score": 0,
@@ -88707,8 +88679,7 @@
     "comparisons": 0
   },
   "/media/ai/Lexar/Other/Gen/incoming/output/img2img/2025-08-01/124840_00000-918042570.png": {
-    "score": 0,
-    "comparisons": 0
+    "score": 1
   },
   "/media/ai/Lexar/Other/Gen/incoming/output/img2img/2025-08-01/124840_00001-918042571.png": {
     "score": 0,
@@ -89488,8 +89459,8 @@
     "comparisons": 0
   },
   "/media/ai/Lexar/Other/Gen/incoming/output/img2img/2025-08-01/155637_00000-11.png": {
-    "score": 0,
-    "comparisons": 0
+    "status": "face-fix",
+    "score": 1
   },
   "/media/ai/Lexar/Other/Gen/incoming/output/img2img/2025-08-01/155637_00001-12.png": {
     "score": 0,
@@ -133458,5 +133429,119 @@
   "/media/ai/Lexar/Other/Civit/Pony_Specific/modelVersion_1920896/90382678.jpeg": {
     "score": 0,
     "comparisons": 2
+  },
+  "/media/ai/Lexar/Other/Gen/incoming/output/txt2img/2025-10-05/170347_00003-4114272640.png": {
+    "status": "trash"
+  },
+  "/media/ai/Lexar/Other/Gen/incoming/output/txt2img/2025-10-05/170347_00002-4114272639.png": {
+    "status": "trash"
+  },
+  "/media/ai/Lexar/Other/Gen/incoming/output/txt2img/2025-10-05/170347_00001-4114272638.png": {
+    "status": "trash"
+  },
+  "/media/ai/Lexar/Other/Gen/incoming/output/txt2img/2025-10-05/170347_00000-4114272637.png": {
+    "status": "trash"
+  },
+  "/media/ai/Lexar/Other/Gen/incoming/output/txt2img/2025-10-05/170051_00001-4114272636.png": {
+    "status": "trash"
+  },
+  "/media/ai/Lexar/Other/Gen/incoming/output/txt2img/2025-10-05/170051_00000-4114272635.png": {
+    "status": "trash"
+  },
+  "/media/ai/Lexar/Other/Gen/incoming/output/txt2img/2025-10-05/165851_00001-4114272634.png": {
+    "status": "trash"
+  },
+  "/media/ai/Lexar/Other/Gen/incoming/output/txt2img/2025-10-05/165851_00000-4114272633.png": {
+    "status": "trash"
+  },
+  "/media/ai/Lexar/Other/Gen/incoming/output/txt2img/2025-10-05/165320_00000-1133099734.png": {
+    "status": "trash"
+  },
+  "/media/ai/Lexar/Other/Gen/incoming/output/txt2img/2025-10-05/155320_00002-1555776073.png": {
+    "status": "trash"
+  },
+  "/media/ai/Lexar/Other/Gen/incoming/output/txt2img/2025-10-05/155320_00001-1555776072.png": {
+    "status": "trash"
+  },
+  "/media/ai/Lexar/Other/Gen/incoming/output/txt2img/2025-10-05/155320_00000-1555776071.png": {
+    "status": "trash"
+  },
+  "/media/ai/Lexar/Other/Gen/incoming/output/txt2img/2025-10-05/155121_00000-1555776070.png": {
+    "status": "trash"
+  },
+  "/media/ai/Lexar/Other/Gen/incoming/output/txt2img/2025-10-05/155554_00000-1555776070.png": {
+    "status": "trash"
+  },
+  "/media/ai/Lexar/Other/Gen/incoming/output/txt2img/2025-10-05/153249_00001-1555776071.png": {
+    "status": "trash"
+  },
+  "/media/ai/Lexar/Other/Gen/incoming/output/txt2img/2025-10-05/153249_00000-1555776070.png": {
+    "status": "trash"
+  },
+  "/media/ai/Lexar/Other/Gen/incoming/output/txt2img/2025-10-05/152632_00002-1044224891.png": {
+    "status": "trash"
+  },
+  "/media/ai/Lexar/Other/Gen/incoming/output/txt2img/2025-10-05/152632_00001-1044224890.png": {
+    "status": "trash"
+  },
+  "/media/ai/Lexar/Other/Gen/incoming/output/txt2img/2025-10-05/152632_00000-1044224889.png": {
+    "status": "trash"
+  },
+  "/media/ai/Lexar/Other/Gen/incoming/output/txt2img/2025-10-05/152520_00002-1044224888.png": {
+    "status": "trash"
+  },
+  "/media/ai/Lexar/Other/Gen/incoming/output/txt2img/2025-10-05/152520_00001-1044224887.png": {
+    "status": "trash"
+  },
+  "/media/ai/Lexar/Other/Gen/incoming/output/txt2img/2025-10-05/152520_00000-1044224886.png": {
+    "status": "trash"
+  },
+  "/media/ai/Lexar/Other/Gen/incoming/output/txt2img/2025-10-05/152448_00005-1044224885.png": {
+    "status": "trash"
+  },
+  "/media/ai/Lexar/Other/Gen/incoming/output/txt2img/2025-10-05/152448_00004-1044224884.png": {
+    "status": "trash"
+  },
+  "/media/ai/Lexar/Other/Gen/incoming/output/txt2img/2025-10-05/152448_00003-1044224883.png": {
+    "status": "trash"
+  },
+  "/media/ai/Lexar/Other/Gen/incoming/output/txt2img/2025-10-05/152448_00002-1044224882.png": {
+    "status": "trash"
+  },
+  "/media/ai/Lexar/Other/Gen/incoming/output/txt2img/2025-10-05/152448_00001-1044224881.png": {
+    "status": "trash"
+  },
+  "/media/ai/Lexar/Other/Gen/incoming/output/txt2img/2025-09-18/165011_00000-2968041925.jpg": {
+    "score": 13
+  },
+  "/media/ai/Lexar/Other/Gen/incoming/output/txt2img/2025-10-05/152324_00000-2266588199.png": {
+    "status": "trash"
+  },
+  "/media/ai/Lexar/Other/Gen/incoming/output/txt2img/2025-10-05/152448_00000-1044224880.png": {
+    "status": "trash"
+  },
+  "/media/ai/Lexar/Other/Gen/incoming/output/txt2img/2025-10-05/153826_00005-1555776075.png": {
+    "status": "trash"
+  },
+  "/media/ai/Lexar/Other/Gen/incoming/output/txt2img/2025-10-05/153826_00002-1555776072.png": {
+    "status": "trash"
+  },
+  "/media/ai/Lexar/Other/Gen/incoming/output/txt2img/2025-10-05/153826_00001-1555776071.png": {
+    "status": "trash"
+  },
+  "/media/ai/Lexar/Other/Gen/incoming/output/txt2img/2025-10-05/153826_00000-1555776070.png": {
+    "status": "trash"
+  },
+  "/media/ai/Lexar/Other/Gen/incoming/output/txt2img/2025-10-05/153249_00002-1555776072.png": {
+    "status": "trash"
+  },
+  "/media/ai/Lexar/Other/Gen/incoming/output/txt2img/2025-09-18/150451_00001-210697247.png": {
+    "status": "trash"
+  },
+  "/media/ai/Lexar/Other/Gen/incoming/output/txt2img/2025-09-18/150451_00002-210697248.png": {
+    "status": "trash"
+  },
+  "/media/ai/Lexar/Other/Gen/incoming/output/test_image.png": {
+    "score": 15
   }
 }

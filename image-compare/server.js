@@ -41,17 +41,20 @@ fs.ensureDirSync(DATA_DIR);
 // Serve images from file paths - using middleware approach
 app.use('/images', (req, res, next) => {
     const imagePath = decodeURIComponent(req.path.substring(1)); // Remove leading '/'
-    
+
     // Security check - ensure the path is absolute and exists
     if (!path.isAbsolute(imagePath)) {
         return res.status(400).send('Invalid path');
     }
-    
+
     // Send the file
     res.sendFile(imagePath, (err) => {
         if (err) {
             console.error('Error serving image:', err);
-            res.status(404).send('Image not found');
+            // Only send response if headers haven't been sent yet
+            if (!res.headersSent) {
+                res.status(404).send('Image not found');
+            }
         }
     });
 });
@@ -226,6 +229,31 @@ app.get('/api/scores', async (req, res) => {
     res.json(scores);
 });
 
+// Get score for a specific image
+app.get('/api/image-score', async (req, res) => {
+    const { path: imagePath } = req.query;
+    if (!imagePath) {
+        return res.status(400).json({ error: 'path parameter required' });
+    }
+
+    try {
+        const settings = await getSettings();
+        const scores = await getScores(settings.sourcePath);
+        const imageScore = scores[imagePath] || { score: 0 };
+
+        console.log(`[SCORE] Getting score for: ${imagePath}, score: ${imageScore.score}`);
+
+        res.json({
+            path: imagePath,
+            score: imageScore.score || 0,
+            status: imageScore.status
+        });
+    } catch (error) {
+        console.error('[SCORE] Error getting image score:', error);
+        res.status(500).json({ error: 'Failed to get image score' });
+    }
+});
+
 app.get('/api/scores-info', async (req, res) => {
     const settings = await getSettings();
     const scoresFile = getScoresFile(settings.sourcePath);
@@ -282,10 +310,17 @@ app.get('/api/images', async (req, res) => {
 app.get('/api/results', async (req, res) => {
     const settings = await getSettings();
     const scores = await getScores(settings.sourcePath);
-    
+
+    console.log('[RESULTS] Settings sourcePath:', settings.sourcePath);
+    console.log('[RESULTS] Loaded scores entries:', Object.keys(scores).length);
+
     const results = [];
     for (const [imagePath, data] of Object.entries(scores)) {
-        if (data.score !== undefined || data.status) {
+        // Include if has score > 0, OR has meaningful status (but exclude trash/bad)
+        const hasScore = (data.score || 0) > 0;
+        const hasStatus = data.status && data.status !== 'trash' && data.status !== 'bad';
+
+        if (hasScore || hasStatus) {
             results.push({
                 path: imagePath,
                 name: path.basename(imagePath),
@@ -295,10 +330,12 @@ app.get('/api/results', async (req, res) => {
             });
         }
     }
-    
+
+    console.log('[RESULTS] Filtered results count:', results.length);
+
     // Sort by score descending
     results.sort((a, b) => (b.score || 0) - (a.score || 0));
-    
+
     res.json({ results });
 });
 

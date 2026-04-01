@@ -32,18 +32,18 @@ export const DirectoryTree: React.FC<DirectoryTreeProps> = ({ selectedDir, onSel
     try {
       // Use the simple-directory-tree endpoint
       const data = await imageApi.getDirectoryTree(settings.sourcePath);
-      
+
       if (data.error) {
         console.error('Error loading directories:', data.error);
         setDirectories([]);
         return;
       }
-      
+
       if (data.directories && Array.isArray(data.directories)) {
         // Build tree directly from the directory data
         const sourcePath = settings.sourcePath;
         const rootNode: DirectoryNode = {
-          name: sourcePath.split('/').pop() || 'Root',
+          name: 'All Images',
           path: sourcePath,
           children: data.directories.map((dir: any) => ({
             name: dir.name,
@@ -51,10 +51,13 @@ export const DirectoryTree: React.FC<DirectoryTreeProps> = ({ selectedDir, onSel
             children: undefined // Mark as not loaded yet
           }))
         };
-        
+
         setDirectories([rootNode]);
+
+        // Expand root by default
+        setExpanded(new Set([sourcePath]));
       } else {
-        console.error('No directory data received', data);
+        console.log('No directories found or empty response:', data);
         setDirectories([]);
       }
     } catch (error) {

@@ -17,10 +17,10 @@ done
 
 # Start the backend server
 if [ "$LOCALHOST_ONLY" = true ]; then
-    echo "Starting backend server on port 3000 (localhost only)..."
+    echo "Starting backend server on port 4000 (localhost only)..."
     cd /home/ai/proj/scratch/utils/img_compare/image-compare-v2 && node server.js --localhost &
 else
-    echo "Starting backend server on port 3000 (network access enabled)..."
+    echo "Starting backend server on port 4000 (network access enabled)..."
     cd /home/ai/proj/scratch/utils/img_compare/image-compare-v2 && node server.js &
 fi
 BACKEND_PID=$!
@@ -78,12 +78,12 @@ else
 fi
 echo ""
 echo "Access locally:"
-echo "  Backend API: http://localhost:3000"
+echo "  Backend API: http://localhost:4000"
 echo "  Frontend UI: http://localhost:5173"
 if [ "$LOCALHOST_ONLY" = false ]; then
     echo ""
     echo "Access from other devices on your network:"
-    echo "  Backend API: http://${HOSTNAME}:3000 or http://${IP_ADDR}:3000"
+    echo "  Backend API: http://${HOSTNAME}:4000 or http://${IP_ADDR}:4000"
     echo "  Frontend UI: http://${HOSTNAME}:5173 or http://${IP_ADDR}:5173"
 fi
 echo ""
